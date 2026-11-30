@@ -1,0 +1,34 @@
+{
+  "session_name": "trial_17",
+  "trial_number": 17,
+  "total_timesteps": 473,
+  "duration": 26.644758939743042,
+  "collection_rate_hz": 20.0,
+  "camera_index": 1,
+  "crop_top": 110,
+  "image_shape": [
+    370,
+    640,
+    3
+  ],
+  "state_variables": [
+    "x",
+    "y",
+    "z",
+    "vx",
+    "vy",
+    "vz",
+    "roll",
+    "pitch",
+    "yaw"
+  ],
+  "action_format": [
+    "vx",
+    "vy",
+    "vz",
+    "yaw_rate"
+  ],
+  "data_format": "Each entry contains synchronized state, action, and observation (image) at a fixed timestep",
+  "collector": "JG",
+  "original_trial": 7
+}
