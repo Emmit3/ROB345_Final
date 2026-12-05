@@ -10,6 +10,12 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 from datetime import datetime
 from PIL import Image
+from uuid import uuid4
+
+
+def labeled_video_dir(trial_dir):
+    trial = Path(trial_dir).resolve()
+    return trial.parent.parent / "labeled_videos" / trial.parent.name / trial.name
 
 
 class ImitationDataProcessor:
@@ -32,6 +38,8 @@ class ImitationDataProcessor:
         
         # Load data
         self._load_data()
+        self.output_dir = labeled_video_dir(self.trial_dir)
+        self.output_dir.mkdir(parents=True, exist_ok=True)
     
     def _load_data(self):
         """Load data log and metadata."""
@@ -273,12 +281,9 @@ class ImitationDataProcessor:
         
         plt.tight_layout()
         
-        if save_path:
-            plt.savefig(save_path, dpi=150, bbox_inches='tight')
-            print(f"Trajectory plot saved to: {save_path}")
-        else:
-            plt.savefig(self.trial_dir / "trajectory_analysis.png", dpi=150, bbox_inches='tight')
-            print(f"Trajectory plot saved to: {self.trial_dir / 'trajectory_analysis.png'}")
+        save_path = save_path or self.output_dir / "trajectory_analysis.png"
+        plt.savefig(save_path, dpi=150, bbox_inches='tight')
+        print(f"Trajectory plot saved to: {save_path}")
         
         plt.close()
     
@@ -311,78 +316,60 @@ class ImitationDataProcessor:
         
         plt.tight_layout()
         
-        if save_path:
-            plt.savefig(save_path, dpi=150, bbox_inches='tight')
-            print(f"Action plot saved to: {save_path}")
-        else:
-            plt.savefig(self.trial_dir / "action_analysis.png", dpi=150, bbox_inches='tight')
-            print(f"Action plot saved to: {self.trial_dir / 'action_analysis.png'}")
+        save_path = save_path or self.output_dir / "action_analysis.png"
+        plt.savefig(save_path, dpi=150, bbox_inches='tight')
+        print(f"Action plot saved to: {save_path}")
         
         plt.close()
     
-    def create_video(self, fps=10, save_path=None):
-        """
-        Create an MP4 video from all collected images in order.
-        
-        Args:
-            fps: Frames per second for the video (default: 10, matching collection rate)
-            save_path: Optional path to save the video (default: trial_dir/trajectory.mp4)
-        """
-        print("\n" + "="*60)
-        print("CREATING VIDEO")
-        print("="*60)
-        
-        if save_path is None:
-            save_path = self.trial_dir / "trajectory.mp4"
-        
-        # Get all image paths in order
-        image_files = []
-        for entry in self.data_log:
-            image_path = self.trial_dir / entry['image_path']
-            if image_path.exists():
-                image_files.append(image_path)
-        
-        if len(image_files) == 0:
-            print("No images found to create video")
-            return
-        
-        # Read first image to get dimensions
-        first_frame = cv2.imread(str(image_files[0]))
-        if first_frame is None:
-            print("Error: Could not read first image")
-            return
-        
-        height, width, channels = first_frame.shape
-        
-        # Initialize video writer
-        # H.264 ('avc1') so the video plays in QuickTime, VS Code, browsers and slides
-        fourcc = cv2.VideoWriter_fourcc(*'avc1')
-        video_writer = cv2.VideoWriter(str(save_path), fourcc, fps, (width, height))
-        
-        if not video_writer.isOpened():
-            print("Error: Could not open video writer")
-            return
-        
-        # Write all frames
-        for i, image_path in enumerate(image_files):
-            frame = cv2.imread(str(image_path))
-            if frame is not None:
-                video_writer.write(frame)
-            else:
-                print(f"Warning: Could not read frame {i}")
-            
-            # Progress indicator
-            if (i + 1) % 50 == 0:
-                print(f"  Processed {i + 1}/{len(image_files)} frames...")
-        
-        video_writer.release()
-        
-        duration = len(image_files) / fps
-        print(f"\n✓ Video created: {save_path}")
-        print(f"  Frames: {len(image_files)}")
-        print(f"  FPS: {fps:.1f}")
-        print(f"  Duration: {duration:.2f} seconds")
-        print(f"  Resolution: {width}x{height}")
+    def create_video(self, fps=10, save_path=None, *, predictions=None, landing_frame=None):
+        """Write camera playback. Optional predictions map original log indices to commands."""
+        name = "trajectory.mp4" if predictions is None else "policy_vs_pilot.mp4"
+        save_path = Path(save_path) if save_path is not None else self.output_dir / name
+        temporary = save_path.with_name(f".{save_path.stem}-{uuid4().hex}.mp4")
+        writer = None
+        written = 0
+        try:
+            for i, entry in enumerate(self.data_log):
+                frame = cv2.imread(str(self.trial_dir / entry['image_path']))
+                if frame is None:
+                    print(f"Warning: could not read frame {i}")
+                    continue
+                if predictions is not None:
+                    height = frame.shape[0]
+                    frame = cv2.copyMakeBorder(frame, 0, 58, 0, 0, cv2.BORDER_CONSTANT)
+                    pilot = entry['action']
+                    labels = [f"Pilot    vx {pilot[0]:+.3f}   vy {pilot[1]:+.3f} m/s",
+                              "Policy   outside evaluation window"]
+                    if landing_frame is not None and i >= landing_frame:
+                        labels[1] = "Controller    scripted landing (recorded footage)"
+                    elif i in predictions:
+                        vx, vy = predictions[i][:2]
+                        labels[1] = f"Policy   vx {vx:+.3f}   vy {vy:+.3f} m/s"
+                    for row, label in enumerate(labels):
+                        cv2.putText(frame, label, (10, height + 21 + 25 * row),
+                                    cv2.FONT_HERSHEY_SIMPLEX, 0.55, (255, 255, 255), 1, cv2.LINE_AA)
+                if writer is None:
+                    size = (frame.shape[1], frame.shape[0])
+                    for codec in ("avc1", "mp4v"):
+                        writer = cv2.VideoWriter(str(temporary), cv2.VideoWriter_fourcc(*codec), fps, size)
+                        if writer.isOpened():
+                            break
+                        writer.release()
+                    else:
+                        raise OSError(f"Could not open an MP4 writer for {save_path}")
+                writer.write(frame)
+                written += 1
+            if not written:
+                raise ValueError(f"No readable images in {self.trial_dir}")
+            writer.release()
+            temporary.replace(save_path)
+        finally:
+            if writer is not None:
+                writer.release()
+            temporary.unlink(missing_ok=True)
+        print(f"Created {save_path} ({written} frames at {fps:.1f} Hz)")
+        return save_path
     
     def create_gif(self, fps=10, save_path=None, width=320, frame_step=2):
         """
@@ -390,7 +377,7 @@ class ImitationDataProcessor:
         
         Args:
             fps: Rate the images were collected at, so the GIF plays at real speed
-            save_path: Optional path to save the GIF (default: trial_dir/trajectory.gif)
+            save_path: Optional path to save the GIF in place of the derived output
             width: GIF width in pixels (frames are shrunk to keep the file small)
             frame_step: Keep every frame_step-th image
         """
@@ -399,7 +386,7 @@ class ImitationDataProcessor:
         print("="*60)
         
         if save_path is None:
-            save_path = self.trial_dir / "trajectory.gif"
+            save_path = self.output_dir / "trajectory.gif"
         
         frames = []
         for entry in self.data_log[::frame_step]:
@@ -458,8 +445,8 @@ class ImitationDataProcessor:
                 ax.axis('off')
         
         plt.tight_layout()
-        plt.savefig(self.trial_dir / "image_samples.png", dpi=150, bbox_inches='tight')
-        print(f"Image samples saved to: {self.trial_dir / 'image_samples.png'}")
+        plt.savefig(self.output_dir / "image_samples.png", dpi=150, bbox_inches='tight')
+        print(f"Image samples saved to: {self.output_dir / 'image_samples.png'}")
         plt.close()
     
     def generate_summary_report(self):
@@ -478,7 +465,7 @@ class ImitationDataProcessor:
         }
         
         # Save report
-        report_path = self.trial_dir / "analysis_report.json"
+        report_path = self.output_dir / "analysis_report.json"
         with open(report_path, 'w') as f:
             # Convert numpy types to Python types for JSON serialization
             def convert(obj):
@@ -584,6 +571,7 @@ def analyze_trial(trial_path, generate_plots=True):
     print("\n" + "="*60)
     print("ANALYSIS COMPLETE")
     print("="*60)
+    return processor.output_dir
 
 
 def analyze_all_trials(data_dir=Path(__file__).resolve().parent / 'imitation_data'):
