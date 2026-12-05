@@ -1,0 +1,79 @@
+"""Load a flow policy and produce physical Crazyflie commands from camera images."""
+
+import numpy as np
+import torch
+
+from dataloader import ACTION_KEYS, preprocess_frame
+from flow_matching import sample_actions
+from model import FlowActionModel
+
+
+def default_device():
+    if torch.cuda.is_available():
+        return "cuda"
+    return "mps" if torch.backends.mps.is_available() else "cpu"
+
+
+class FlowMatchingPolicy:
+    def __init__(self, model, stats, *, action_scale, action_low, action_high, sampling_steps,
+                 val_trials=(), seed=0):
+        self.model = model
+        self.stats = stats
+        self.device = next(model.parameters()).device
+        self.action_scale = action_scale
+        self.low = torch.tensor(action_low, dtype=torch.float32, device=self.device)
+        self.high = torch.tensor(action_high, dtype=torch.float32, device=self.device)
+        self.sampling_steps = sampling_steps
+        self.val_trials = tuple(val_trials)
+        self.seed = seed
+
+    @classmethod
+    def from_checkpoint(cls, path, device=None):
+        saved = torch.load(path, map_location="cpu", weights_only=True)
+        if saved["action_keys"] != ACTION_KEYS:
+            raise ValueError(f"Unexpected checkpoint command order: {saved['action_keys']}")
+        model = FlowActionModel(**saved["model_config"])
+        model.load_state_dict(saved["model"])
+        model.to(device or default_device()).eval()
+        return cls(model, saved["stats"], val_trials=saved["val_trials"], seed=saved.get("seed", 0),
+                   **saved["policy_config"])
+
+    @torch.inference_mode()
+    def plan_observations(self, images, generator=None):
+        """Processed images [B, 3, H, W] -> commands [B, horizon, 4] in m/s and deg/s."""
+        actions = sample_actions(self.model, images.to(self.device), self.sampling_steps, generator)
+        if not torch.isfinite(actions).all():
+            raise ValueError("Policy produced a non-finite action")
+        planar = torch.clamp(actions * self.action_scale, self.low, self.high)
+        return torch.cat((planar, torch.zeros_like(planar)), dim=-1)
+
+    def plan_frame(self, frame_bgr):
+        """Raw receiver frame -> NumPy array [horizon, 4], ordered vx, vy, vz, yaw_rate."""
+        if frame_bgr is None or frame_bgr.shape != (480, 640, 3) or frame_bgr.dtype != np.uint8:
+            raise ValueError("Expected a raw 640x480 uint8 BGR receiver frame")
+        image = preprocess_frame(frame_bgr, self.stats["crop_top"], tuple(self.stats["image_size"]))
+        return self.plan_observations(image)[0].cpu().numpy()
+
+
+def replay_actions(policy, loader, seed=0):
+    """Replay in loader order. Score the first action that the player would execute."""
+    generator = torch.Generator().manual_seed(seed)
+    predicted, reference = [], []
+    for batch in loader:
+        plans = policy.plan_observations(batch["observation"], generator)
+        predicted.append(plans[:, 0].cpu())
+        reference.append(batch["action"])
+    return torch.cat(predicted), torch.cat(reference)
+
+
+def action_errors(predicted, reference):
+    error = (predicted[:, :2] - reference[:, :2]).abs()
+    turning = reference[:, 1] != 0
+    return {
+        "frames": len(reference),
+        "mae": error.mean().item(),
+        "vx_mae": error[:, 0].mean().item(),
+        "vy_mae": error[:, 1].mean().item(),
+        "turn_frames": turning.sum().item(),
+        "turn_vy_mae": error[turning, 1].mean().item() if turning.any() else None,
+    }
