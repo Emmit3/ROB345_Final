@@ -214,8 +214,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_subparsers(dest="mode", required=True)
     offline = modes.add_parser("replay", help="Compare commands with the saved validation split")
+    simulation = modes.add_parser("sim", help="Fly a rendered obstacle course in headless MuJoCo")
     flight = modes.add_parser("live", help="Run the camera and Crazyflie control loop")
-    for mode in (offline, flight):
+    for mode in (offline, simulation, flight):
         mode.add_argument("--checkpoint", type=Path, required=True)
         mode.add_argument("--device", help="PyTorch device, e.g. cpu or cuda")
         mode.add_argument("--land-after-m", type=float, metavar="METERS",
@@ -225,6 +226,14 @@ def main():
     offline.add_argument("--batch-size", type=int, default=64)
     offline.add_argument("--seed", type=int, help="Sampler seed (default: saved training seed)")
     offline.add_argument("--video", action="store_true", help="Write labeled pilot/policy MP4s")
+    from simulation import LAYOUTS
+    simulation.set_defaults(land_after_m=2.5)
+    simulation.add_argument("--layout", nargs="+", choices=LAYOUTS, default=list(LAYOUTS))
+    simulation.add_argument("--episodes", type=int, default=3, help="Policy noise seeds per layout")
+    simulation.add_argument("--seed", type=int, default=0)
+    simulation.add_argument("--seconds", type=float, default=25, help="Navigation time before landing")
+    simulation.add_argument("--video", action="store_true", help="Record the first seed of each layout")
+    simulation.add_argument("--results", type=Path, help="Save per-episode JSON results")
     source = flight.add_mutually_exclusive_group()
     source.add_argument("--camera", type=int, default=0)
     source.add_argument("--stream-url", help="Raw 640x480 multipart MJPEG receiver URL")
@@ -238,9 +247,14 @@ def main():
         parser.error("flight duration and frame timeout must be finite and positive")
     if args.mode == "replay" and args.batch_size < 1:
         parser.error("batch size must be positive")
+    if args.mode == "sim" and (args.episodes < 1 or not math.isfinite(args.seconds) or args.seconds <= 0):
+        parser.error("simulation episodes and duration must be positive")
     policy = FlowMatchingPolicy.from_checkpoint(args.checkpoint, args.device)
     if args.mode == "replay":
         replay(args, policy)
+    elif args.mode == "sim":
+        from simulation import run_simulation
+        run_simulation(args, policy)
     else:
         try:
             live(args, policy)

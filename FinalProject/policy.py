@@ -47,12 +47,12 @@ class FlowMatchingPolicy:
         planar = torch.clamp(actions * self.action_scale, self.low, self.high)
         return torch.cat((planar, torch.zeros_like(planar)), dim=-1)
 
-    def plan_frame(self, frame_bgr):
+    def plan_frame(self, frame_bgr, generator=None):
         """Raw receiver frame -> NumPy array [horizon, 4], ordered vx, vy, vz, yaw_rate."""
         if frame_bgr is None or frame_bgr.shape != (480, 640, 3) or frame_bgr.dtype != np.uint8:
             raise ValueError("Expected a raw 640x480 uint8 BGR receiver frame")
         image = preprocess_frame(frame_bgr, self.stats["crop_top"], tuple(self.stats["image_size"]))
-        return self.plan_observations(image)[0].cpu().numpy()
+        return self.plan_observations(image, generator)[0].cpu().numpy()
 
 
 def replay_actions(policy, loader, seed=0):

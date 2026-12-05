@@ -1,0 +1,180 @@
+{
+  "checkpoint": "checkpoints\\flow-setup\\best.pt",
+  "target_m": 2.5,
+  "timeout_s": 25,
+  "counts": {
+    "in_goal": 8,
+    "collision": 1,
+    "outside_goal": 3
+  },
+  "episodes": [
+    {
+      "layout": "open",
+      "seed": 0,
+      "outcome": "in_goal",
+      "contact": null,
+      "elapsed_s": 16.51,
+      "end_xyz_m": [
+        2.523,
+        -0.066,
+        0.025
+      ],
+      "descent_at_s": 14.0,
+      "descent_reason": "distance"
+    },
+    {
+      "layout": "open",
+      "seed": 1,
+      "outcome": "in_goal",
+      "contact": null,
+      "elapsed_s": 16.26,
+      "end_xyz_m": [
+        2.528,
+        -0.086,
+        0.025
+      ],
+      "descent_at_s": 13.75,
+      "descent_reason": "distance"
+    },
+    {
+      "layout": "open",
+      "seed": 2,
+      "outcome": "in_goal",
+      "contact": null,
+      "elapsed_s": 16.36,
+      "end_xyz_m": [
+        2.527,
+        -0.092,
+        0.025
+      ],
+      "descent_at_s": 13.85,
+      "descent_reason": "distance"
+    },
+    {
+      "layout": "center",
+      "seed": 0,
+      "outcome": "in_goal",
+      "contact": null,
+      "elapsed_s": 17.41,
+      "end_xyz_m": [
+        2.524,
+        0.0,
+        0.025
+      ],
+      "descent_at_s": 14.9,
+      "descent_reason": "distance"
+    },
+    {
+      "layout": "center",
+      "seed": 1,
+      "outcome": "collision",
+      "contact": "pole_1",
+      "elapsed_s": 7.79,
+      "end_xyz_m": [
+        1.134,
+        0.139,
+        0.5
+      ],
+      "descent_at_s": null,
+      "descent_reason": null
+    },
+    {
+      "layout": "center",
+      "seed": 2,
+      "outcome": "in_goal",
+      "contact": null,
+      "elapsed_s": 17.31,
+      "end_xyz_m": [
+        2.529,
+        -0.02,
+        0.025
+      ],
+      "descent_at_s": 14.8,
+      "descent_reason": "distance"
+    },
+    {
+      "layout": "slalom",
+      "seed": 0,
+      "outcome": "outside_goal",
+      "contact": null,
+      "elapsed_s": 18.41,
+      "end_xyz_m": [
+        2.525,
+        -0.292,
+        0.025
+      ],
+      "descent_at_s": 15.9,
+      "descent_reason": "distance"
+    },
+    {
+      "layout": "slalom",
+      "seed": 1,
+      "outcome": "outside_goal",
+      "contact": null,
+      "elapsed_s": 17.61,
+      "end_xyz_m": [
+        2.52,
+        -0.319,
+        0.025
+      ],
+      "descent_at_s": 15.1,
+      "descent_reason": "distance"
+    },
+    {
+      "layout": "slalom",
+      "seed": 2,
+      "outcome": "outside_goal",
+      "contact": null,
+      "elapsed_s": 17.96,
+      "end_xyz_m": [
+        2.524,
+        -0.316,
+        0.025
+      ],
+      "descent_at_s": 15.45,
+      "descent_reason": "distance"
+    },
+    {
+      "layout": "mirrored",
+      "seed": 0,
+      "outcome": "in_goal",
+      "contact": null,
+      "elapsed_s": 18.46,
+      "end_xyz_m": [
+        2.525,
+        0.12,
+        0.025
+      ],
+      "descent_at_s": 15.95,
+      "descent_reason": "distance"
+    },
+    {
+      "layout": "mirrored",
+      "seed": 1,
+      "outcome": "in_goal",
+      "contact": null,
+      "elapsed_s": 18.76,
+      "end_xyz_m": [
+        2.529,
+        0.108,
+        0.025
+      ],
+      "descent_at_s": 16.25,
+      "descent_reason": "distance"
+    },
+    {
+      "layout": "mirrored",
+      "seed": 2,
+      "outcome": "in_goal",
+      "contact": null,
+      "elapsed_s": 18.31,
+      "end_xyz_m": [
+        2.529,
+        0.108,
+        0.025
+      ],
+      "descent_at_s": 15.8,
+      "descent_reason": "distance"
+    }
+  ]
+}

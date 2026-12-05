@@ -24,6 +24,8 @@ Run the commands below from this repository's `FinalProject/` directory.
 | `labeled_videos/` | Derived videos, plots, and reports, grouped by source dataset and trial |
 | `model.py`, `flow_matching.py` | Image encoder, action vector field, flow matching loss, and sampler |
 | `train.py`, `policy.py`, `player.py` | Train a checkpoint, load it for inference, and replay or fly it |
+| `simulation.py`, `simulation_room.xml` | Run the player in a rendered indoor pole course and score collisions and landings |
+| `landing.py` | Measure forward displacement and hand off to the scripted descent |
 
 ## 0. Setup
 
@@ -39,7 +41,7 @@ Training needs PyTorch, which conflicts with the `mae345` env, so make a second 
 ```
 conda create -n mae345-il python=3.11
 conda activate mae345-il
-pip install torch torchvision opencv-python numpy matplotlib cflib pynput
+pip install torch torchvision opencv-python numpy matplotlib cflib pynput "mujoco>=3.2,<4"
 ```
 
 **macOS permissions** (one time):
@@ -178,6 +180,19 @@ python player.py replay --checkpoint checkpoints/flow-setup/best.pt --trial 41 -
 ```
 
 The threshold is forward displacement in meters, computed as the current estimated x position minus its value at the start of the recording. Replay reports the first crossing and evaluates steering only on earlier frames. The distance-specific video marks the handoff over the original recorded footage. A null landing event means that trial ended below the requested distance.
+
+### Test the checkpoint in simulation
+
+```sh
+python player.py sim --checkpoint checkpoints/flow-setup/best.pt --land-after-m 2.5 --episodes 3 --results runs/simulation/cnn.json
+python player.py sim --checkpoint checkpoints/flow-setup/best.pt --layout center --episodes 1 --video
+```
+
+MuJoCo starts the drone in a 0.5 m hover. At 20 Hz, the player reads the simulated forward camera and sends the first command in the sampled plan. The next camera view depends on that motion. The course provides an open lane, a center pole and two mirrored slaloms. Each seed changes the policy's sampled noise. Use `--layout` to select courses and `--seed` to set the first seed.
+
+At the requested forward displacement the player commands zero horizontal speed and descends at 0.2 m/s. A successful episode requires floor contact inside the 0.5 m square goal. The report distinguishes collisions, landings outside the goal, and timeouts. With `--video`, the first episode per layout goes in `labeled_videos/simulation/`. The model uses fixed attitude and velocity tracking in a synthetic room. Camera appearance and flight dynamics have not been calibrated against the physical course.
+
+The included CNN checkpoint landed inside the goal in 8 of 12 episodes at 2.5 m (seeds 0–2). It succeeded in all three open and mirrored layouts and two center-pole runs. It hit the center pole once and landed outside the goal in all three slalom runs. [Episode results](labeled_videos/simulation/cnn-results.json) · [Center-pole video](labeled_videos/simulation/flow-setup-best-center-seed0-2.5m.mp4)
 
 ## 6. Fly a checkpoint
 
