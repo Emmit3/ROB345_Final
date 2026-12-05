@@ -45,6 +45,8 @@ conda activate mae345-il
 pip install torch torchvision opencv-python numpy matplotlib cflib pynput "mujoco>=3.2,<4"
 ```
 
+From `FinalProject/`, run `python -m unittest discover -v` to check the policy, player, landing rule and simulator. Installing the DINOv2 dependencies in section 5 also enables the encoder tests.
+
 **macOS permissions** (one time):
 - **Camera:** *System Settings → Privacy & Security → Camera* → allow the app you run Python from (Terminal / iTerm / VS Code).
 - **Keyboard:** the data collection script reads keys globally, so that same app needs *Privacy & Security → Input Monitoring* (and *Accessibility* if keys still aren't seen). Restart the app after granting.
@@ -158,11 +160,11 @@ Run `python dataloader.py` in `mae345-il` to check action counts and verify that
 
 ## 5. Train the flow matching policy
 
-This checkout includes a one-epoch checkpoint for exercising the player and a labeled replay from held-out trial 41. To reproduce it, run `python player.py replay --checkpoint checkpoints/flow-setup/best.pt --trial 41 --video`.
+This checkout includes a one-epoch CNN checkpoint and a labeled replay from held-out trial 41. To reproduce the full recording, run `python player.py replay --checkpoint checkpoints/flow-setup/best.pt --trial 41 --full-trial --video`.
 
 ```sh
 python train.py --out runs/course --epochs 20
-python player.py replay --checkpoint runs/course/best.pt
+python player.py replay --checkpoint runs/course/best.pt --full-trial
 python player.py replay --checkpoint runs/course/best.pt --trial 41 --video
 ```
 
@@ -175,7 +177,7 @@ The CNN encodes one normalized camera image. The action network learns the direc
 ```sh
 python -m pip install "transformers>=4.45,<5" safetensors
 python train.py --encoder dinov2 --epochs 2 --workers 2 --seed 0 --out runs/flow-dinov2
-python player.py replay --checkpoint runs/flow-dinov2/best.pt
+python player.py replay --checkpoint runs/flow-dinov2/best.pt --full-trial
 python player.py sim --checkpoint runs/flow-dinov2/best.pt --episodes 3 --land-after-m 2.5
 ```
 
@@ -193,7 +195,7 @@ Test a distance-triggered landing on a recorded flight using the included checkp
 python player.py replay --checkpoint checkpoints/flow-setup/best.pt --trial 41 --land-after-m 1.0 --video
 ```
 
-The threshold is forward displacement in meters, computed as the current estimated x position minus its value at the start of the recording. Replay reports the first crossing and evaluates steering only on earlier frames. The distance-specific video marks the handoff over the original recorded footage. A null landing event means that trial ended below the requested distance.
+Replay, simulation and live flight use a default landing distance of 2.5 m. Set `--land-after-m` to the measured distance from the starting hover to your landing area. Replay measures forward displacement from the first recorded x position, reports the first crossing and scores steering only on earlier frames. The distance-specific video marks the handoff over the original footage. A null landing event means the recording ended below the threshold. Use `replay --full-trial` to reproduce the validation score over every eligible frame.
 
 ### Test the checkpoint in simulation
 
@@ -204,7 +206,7 @@ python player.py sim --checkpoint checkpoints/flow-setup/best.pt --layout center
 
 MuJoCo starts the drone in a 0.5 m hover. At 20 Hz, the player reads the simulated forward camera and sends the first command in the sampled plan. The next camera view depends on that motion. The course provides an open lane, a center pole and two mirrored slaloms. Each seed changes the policy's sampled noise. Use `--layout` to select courses and `--seed` to set the first seed.
 
-At the requested forward displacement the player commands zero horizontal speed and descends at 0.2 m/s. A successful episode requires floor contact inside the 0.5 m square goal. The report distinguishes collisions, landings outside the goal, and timeouts. With `--video`, the first episode per layout goes in `labeled_videos/simulation/`. The model uses fixed attitude and velocity tracking in a synthetic room. Camera appearance and flight dynamics have not been calibrated against the physical course.
+At the requested forward displacement the player commands zero horizontal speed and descends at 0.2 m/s. A successful episode requires floor contact inside the 0.5 m square goal. The report records the reason, time and forward distance at the start of descent, along with the final position and outcome. With `--video`, the first episode per layout goes in `labeled_videos/simulation/`. The model uses fixed attitude and velocity tracking in a synthetic room. Camera appearance and flight dynamics have not been calibrated against the physical course.
 
 The included CNN checkpoint landed inside the goal in 8 of 12 episodes at 2.5 m (seeds 0–2). It succeeded in all three open and mirrored layouts and two center-pole runs. It hit the center pole once and landed outside the goal in all three slalom runs. [Episode results](labeled_videos/simulation/cnn-results.json) · [Center-pole video](labeled_videos/simulation/flow-setup-best-center-seed0-2.5m.mp4)
 
@@ -214,7 +216,7 @@ The included CNN checkpoint landed inside the goal in 8 of 12 episodes at 2.5 m 
 python player.py live --checkpoint runs/course/best.pt --group 1 --camera 0 --seconds 15
 ```
 
-Add `--land-after-m 1.0` to hand off after one meter, or set the course distance in meters. The player anchors `stateEstimate.x` after the takeoff hover. At the first measured crossing it stops horizontal motion and hands control to `MotionCommander.land()`, which descends at 0.2 m/s. After landing it disarms the drone. Expired position data, the time limit, and operator abort can also initiate landing.
+Live flight uses the 2.5 m threshold automatically. For a one-meter test, add `--land-after-m 1.0`. The player anchors `stateEstimate.x` after the takeoff hover. At the first measured crossing it stops horizontal motion and hands control to `MotionCommander.land()`, which descends at 0.2 m/s. After landing it disarms the drone. Expired position data, the time limit, and operator abort can also initiate landing.
 
 Choose your radio channel and receiver camera index. For a 640×480 MJPEG receiver, pass `--stream-url URL` in place of `--camera`. The player checks camera inference and the estimator on the ground. Press Enter to take off. The flight uses the collector's 0.5 m height and three-second hover, then sends the first action of each fresh plan at up to 20 Hz. The policy commands zero vertical speed and yaw rate. Ctrl-C, the time limit, a camera error or an expired command initiates landing and disarming. The default maximum command age is 0.5 seconds.
 

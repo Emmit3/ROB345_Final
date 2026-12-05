@@ -23,6 +23,8 @@ class SimulationTests(unittest.TestCase):
         result, plans = self.fly("open", .4)
         self.assertEqual(result["outcome"], "in_goal")
         self.assertEqual(result["descent_reason"], "distance")
+        self.assertGreaterEqual(result["descent_forward_m"], .4)
+        self.assertLessEqual(result["descent_forward_m"], .4 + .2 * CONTROL_PERIOD)
         self.assertAlmostEqual(plans * CONTROL_PERIOD, result["descent_at_s"])
         self.assertLess(result["end_xyz_m"][2], .03)
 
@@ -31,6 +33,7 @@ class SimulationTests(unittest.TestCase):
         self.assertEqual(result["outcome"], "collision")
         self.assertEqual(result["contact"], "pole_1")
         self.assertIsNone(result["descent_at_s"])
+        self.assertIsNone(result["descent_forward_m"])
 
     def test_timeout_lands_without_counting_a_success(self):
         result, _ = self.fly("open", 2.5, seconds=.15)
