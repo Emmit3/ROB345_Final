@@ -178,7 +178,7 @@ The CNN encodes one normalized camera image. The action network learns the direc
 python -m pip install "transformers>=4.45,<5" safetensors
 python train.py --encoder dinov2 --epochs 2 --workers 2 --seed 0 --out runs/flow-dinov2
 python player.py replay --checkpoint runs/flow-dinov2/best.pt --full-trial
-python player.py sim --checkpoint runs/flow-dinov2/best.pt --episodes 3 --land-after-m 2.5
+python player.py sim --checkpoint runs/flow-dinov2/best.pt --episodes 3
 ```
 
 DINOv2 uses the same camera crop and ImageNet normalization as the CNN. The loader resizes the image to 140 × 252 pixels. The encoder discards the class token and pools the 10 × 18 patch grid into 2 × 4 regions, preserving obstacle position for steering. Training updates the projection and flow head while the backbone stays frozen. The CNN remains the default for `train.py`.
@@ -195,12 +195,12 @@ Test a distance-triggered landing on a recorded flight using the included checkp
 python player.py replay --checkpoint checkpoints/flow-setup/best.pt --trial 41 --land-after-m 1.0 --video
 ```
 
-Replay, simulation and live flight use a default landing distance of 2.5 m. Set `--land-after-m` to the measured distance from the starting hover to your landing area. Replay measures forward displacement from the first recorded x position, reports the first crossing and scores steering only on earlier frames. The distance-specific video marks the handoff over the original footage. A null landing event means the recording ended below the threshold. Use `replay --full-trial` to reproduce the validation score over every eligible frame.
+Replay, simulation and live flight start landing after **305 cm (3.05 m)** of forward displacement. Set `--land-after-m` to override the threshold in meters. Replay measures forward displacement from the first recorded x position, reports the first crossing and scores steering only on earlier frames. The distance-specific video marks the handoff over the original footage. Held-out trial 4 crosses the default threshold at frame 288 (3.053 m). Trial 41 ends below 3.05 m and reports a null landing event. Use `replay --full-trial` to reproduce the validation score over every eligible frame.
 
 ### Test the checkpoint in simulation
 
 ```sh
-python player.py sim --checkpoint checkpoints/flow-setup/best.pt --land-after-m 2.5 --episodes 3 --results runs/simulation/cnn.json
+python player.py sim --checkpoint checkpoints/flow-setup/best.pt --episodes 3 --results runs/simulation/cnn-3.05m.json
 python player.py sim --checkpoint checkpoints/flow-setup/best.pt --layout center --episodes 1 --video
 ```
 
@@ -210,14 +210,16 @@ At the requested forward displacement the player commands zero horizontal speed 
 
 ### Results on the included checkpoints
 
-Both models used the same 54 training trials and 14 held-out trials. Command errors below use all 3,709 held-out frames, including 1,473 turning frames. Simulation uses the default 2.5 m landing distance with seeds 0–2 per layout. Each course column counts touchdowns inside the goal.
+Both models used the same 54 training trials and 14 held-out trials. Command errors below use all 3,709 held-out frames, including 1,473 turning frames. Simulation uses the default 3.05 m landing distance and seeds 0–2 per layout. Each course column counts touchdowns inside the goal.
 
 | Encoder | Mean planar error (m/s) | Lateral error on turns (m/s) | Open | Center pole | Slalom | Mirrored | Total in goal |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
 | CNN | 0.0712 | 0.1747 | 3/3 | 2/3 | 0/3 | 3/3 | 8/12 |
-| DINOv2-S/14 | 0.0672 | 0.1574 | 0/3 | 0/3 | 0/3 | 1/3 | 1/12 |
+| DINOv2-S/14 | 0.0672 | 0.1574 | 0/3 | 1/3 | 0/3 | 2/3 | 3/12 |
 
-The CNN hit the center pole once and landed outside the goal three times. DINOv2 reached the landing threshold after 16.75–18.50 seconds and touched down in 11 episodes. Ten of those touchdowns missed the goal laterally. One flight hit a pole before the handoff. On the successful mirrored course, seed 2 triggered descent at 2.503 m and touched down at x = 2.519 m, y = 0.226 m. [CNN results](labeled_videos/simulation/cnn-results.json) · [CNN center-pole video](labeled_videos/simulation/flow-setup-best-center-seed0-2.5m.mp4) · [DINOv2 results](labeled_videos/simulation/dinov2-results.json) · [DINOv2 landing video](labeled_videos/simulation/flow-dinov2-best-mirrored-seed2-2.5m.mp4)
+DINOv2 crossed 3.05 m and touched down in 10 episodes. Three touchdowns were inside the goal and seven missed laterally. Two flights hit a pole before the handoff. On the center-pole course, seed 0 handed off at 3.0508 m and reached the floor 2.51 seconds later. [CNN results at 305 cm](labeled_videos/simulation/cnn-3.05m-results.json) · [DINOv2 results at 305 cm](labeled_videos/simulation/dinov2-3.05m-results.json) · [DINOv2 landing video at 305 cm](labeled_videos/simulation/flow-dinov2-best-center-seed0-3.05m.mp4)
+
+At the earlier 2.5 m threshold, the CNN landed inside the goal in 8/12 runs and DINOv2 in 1/12. [CNN results at 2.5 m](labeled_videos/simulation/cnn-results.json) · [CNN center-pole video](labeled_videos/simulation/flow-setup-best-center-seed0-2.5m.mp4) · [DINOv2 results at 2.5 m](labeled_videos/simulation/dinov2-results.json) · [DINOv2 landing video at 2.5 m](labeled_videos/simulation/flow-dinov2-best-mirrored-seed2-2.5m.mp4)
 
 An always-forward command of 0.2 m/s has a mean planar error of 0.0408 m/s on this split and a lateral error of 0.2000 m/s during turns. Many recorded frames command straight flight, which makes overall command error a poor predictor of obstacle-course success.
 
@@ -226,8 +228,8 @@ On an RTX 4070 Laptop GPU, raw-frame preprocessing and plan generation took a me
 The DINOv2 training run selected epoch 1 of 2. After installing its dependencies, rerun the included checkpoint directly from `FinalProject/`.
 
 ```sh
-python player.py sim --checkpoint checkpoints/flow-dinov2/best.pt --layout mirrored --seed 2 --episodes 1 --video
-python player.py replay --checkpoint checkpoints/flow-dinov2/best.pt --trial 41
+python player.py sim --checkpoint checkpoints/flow-dinov2/best.pt --layout center --seed 0 --episodes 1 --video
+python player.py replay --checkpoint checkpoints/flow-dinov2/best.pt --trial 4
 ```
 
 ## 6. Fly a checkpoint
@@ -236,7 +238,7 @@ python player.py replay --checkpoint checkpoints/flow-dinov2/best.pt --trial 41
 python player.py live --checkpoint runs/course/best.pt --group 1 --camera 0
 ```
 
-Live flight uses the 2.5 m threshold automatically. For a one-meter test, add `--land-after-m 1.0`. The player anchors `stateEstimate.x` after the takeoff hover. At the first measured crossing it stops horizontal motion and hands control to `MotionCommander.land()`, which descends at 0.2 m/s. After landing it disarms the drone. The live and simulated navigation time limits both default to 25 seconds. Use `--seconds` to change that limit. Expired position data and operator abort can also initiate landing.
+Live flight uses the 3.05 m threshold automatically. For a one-meter test, add `--land-after-m 1.0`. The player anchors `stateEstimate.x` after the takeoff hover. At the first measured crossing it stops horizontal motion and hands control to `MotionCommander.land()`, which descends at 0.2 m/s. After landing it disarms the drone. The live and simulated navigation time limits both default to 25 seconds. Use `--seconds` to change that limit. Expired position data and operator abort can also initiate landing.
 
 Choose your radio channel and receiver camera index. For a 640×480 MJPEG receiver, pass `--stream-url URL` in place of `--camera`. The player checks camera inference and the estimator on the ground. Press Enter to take off. The flight uses the collector's 0.5 m height and three-second hover, then sends the first action of each fresh plan at up to 20 Hz. The policy commands zero vertical speed and yaw rate. Ctrl-C, the time limit, a camera error or an expired command initiates landing and disarming. The default maximum command age is 0.5 seconds.
 

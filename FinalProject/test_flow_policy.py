@@ -16,7 +16,7 @@ import torch
 from analyze_il_data import labeled_video_dir
 from dataloader import ACTION_KEYS, STATE_KEYS, CrazyflieILDataset
 from flow_matching import flow_loss, sample_actions
-from landing import DEFAULT_LANDING_DISTANCE_M, LiveDistance, recorded_landing
+from landing import DEFAULT_LANDING_DISTANCE_M, ForwardDistance, LiveDistance, recorded_landing
 from model import FlowActionModel
 from player import DEFAULT_NAVIGATION_SECONDS, armed_flight, drive, main, replay
 from policy import FlowMatchingPolicy
@@ -196,6 +196,13 @@ class PolicyTests(unittest.TestCase):
                 self.assertEqual(handler.call_args.args[0].land_after_m, 1)
             main(["replay", "--checkpoint", "example.pt", "--full-trial"])
             self.assertIsNone(offline.call_args.args[0].land_after_m)
+
+    def test_landing_starts_at_305_cm_from_hover(self):
+        self.assertEqual(DEFAULT_LANDING_DISTANCE_M, 305 / 100)
+        distance = ForwardDistance(DEFAULT_LANDING_DISTANCE_M, start_x=.25)
+        self.assertIsNone(distance.observe(3.2999))
+        self.assertAlmostEqual(distance.observe(3.30), 3.05)
+        self.assertAlmostEqual(distance.observe(3.28), 3.05)
 
 
 if __name__ == "__main__":

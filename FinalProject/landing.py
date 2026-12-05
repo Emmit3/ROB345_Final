@@ -6,7 +6,7 @@ from contextlib import contextmanager
 from threading import Event, Lock
 
 
-DEFAULT_LANDING_DISTANCE_M = 2.5
+DEFAULT_LANDING_DISTANCE_M = 3.05  # 305 cm forward from the starting hover
 
 
 class ForwardDistance:

@@ -1,0 +1,192 @@
+{
+  "checkpoint": "checkpoints\\flow-dinov2\\best.pt",
+  "target_m": 3.05,
+  "timeout_s": 25,
+  "counts": {
+    "outside_goal": 7,
+    "in_goal": 3,
+    "collision": 2
+  },
+  "episodes": [
+    {
+      "layout": "open",
+      "seed": 0,
+      "outcome": "outside_goal",
+      "contact": null,
+      "elapsed_s": 23.61,
+      "end_xyz_m": [
+        3.061,
+        -0.322,
+        0.025
+      ],
+      "descent_at_s": 21.1,
+      "descent_forward_m": 3.053,
+      "descent_reason": "distance"
+    },
+    {
+      "layout": "open",
+      "seed": 1,
+      "outcome": "outside_goal",
+      "contact": null,
+      "elapsed_s": 23.06,
+      "end_xyz_m": [
+        3.08,
+        -0.531,
+        0.025
+      ],
+      "descent_at_s": 20.55,
+      "descent_forward_m": 3.057,
+      "descent_reason": "distance"
+    },
+    {
+      "layout": "open",
+      "seed": 2,
+      "outcome": "outside_goal",
+      "contact": null,
+      "elapsed_s": 23.06,
+      "end_xyz_m": [
+        3.072,
+        -0.403,
+        0.025
+      ],
+      "descent_at_s": 20.55,
+      "descent_forward_m": 3.0557,
+      "descent_reason": "distance"
+    },
+    {
+      "layout": "center",
+      "seed": 0,
+      "outcome": "in_goal",
+      "contact": null,
+      "elapsed_s": 24.16,
+      "end_xyz_m": [
+        3.062,
+        -0.153,
+        0.025
+      ],
+      "descent_at_s": 21.65,
+      "descent_forward_m": 3.0508,
+      "descent_reason": "distance"
+    },
+    {
+      "layout": "center",
+      "seed": 1,
+      "outcome": "outside_goal",
+      "contact": null,
+      "elapsed_s": 23.36,
+      "end_xyz_m": [
+        3.069,
+        -0.733,
+        0.025
+      ],
+      "descent_at_s": 20.85,
+      "descent_forward_m": 3.0524,
+      "descent_reason": "distance"
+    },
+    {
+      "layout": "center",
+      "seed": 2,
+      "outcome": "collision",
+      "contact": "pole_1",
+      "elapsed_s": 7.27,
+      "end_xyz_m": [
+        1.039,
+        0.085,
+        0.5
+      ],
+      "descent_at_s": null,
+      "descent_forward_m": null,
+      "descent_reason": null
+    },
+    {
+      "layout": "slalom",
+      "seed": 0,
+      "outcome": "outside_goal",
+      "contact": null,
+      "elapsed_s": 24.36,
+      "end_xyz_m": [
+        3.08,
+        -0.788,
+        0.025
+      ],
+      "descent_at_s": 21.85,
+      "descent_forward_m": 3.0575,
+      "descent_reason": "distance"
+    },
+    {
+      "layout": "slalom",
+      "seed": 1,
+      "outcome": "outside_goal",
+      "contact": null,
+      "elapsed_s": 23.21,
+      "end_xyz_m": [
+        3.071,
+        -0.896,
+        0.025
+      ],
+      "descent_at_s": 20.7,
+      "descent_forward_m": 3.0549,
+      "descent_reason": "distance"
+    },
+    {
+      "layout": "slalom",
+      "seed": 2,
+      "outcome": "outside_goal",
+      "contact": null,
+      "elapsed_s": 23.51,
+      "end_xyz_m": [
+        3.075,
+        -0.838,
+        0.025
+      ],
+      "descent_at_s": 21.0,
+      "descent_forward_m": 3.0546,
+      "descent_reason": "distance"
+    },
+    {
+      "layout": "mirrored",
+      "seed": 0,
+      "outcome": "in_goal",
+      "contact": null,
+      "elapsed_s": 24.11,
+      "end_xyz_m": [
+        3.064,
+        0.191,
+        0.025
+      ],
+      "descent_at_s": 21.6,
+      "descent_forward_m": 3.0534,
+      "descent_reason": "distance"
+    },
+    {
+      "layout": "mirrored",
+      "seed": 1,
+      "outcome": "collision",
+      "contact": "pole_3",
+      "elapsed_s": 13.95,
+      "end_xyz_m": [
+        2.025,
+        -0.039,
+        0.5
+      ],
+      "descent_at_s": null,
+      "descent_forward_m": null,
+      "descent_reason": null
+    },
+    {
+      "layout": "mirrored",
+      "seed": 2,
+      "outcome": "in_goal",
+      "contact": null,
+      "elapsed_s": 23.66,
+      "end_xyz_m": [
+        3.064,
+        0.14,
+        0.025
+      ],
+      "descent_at_s": 21.15,
+      "descent_forward_m": 3.0507,
+      "descent_reason": "distance"
+    }
+  ]
+}
