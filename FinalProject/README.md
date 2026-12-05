@@ -7,12 +7,12 @@ Main steps:
 1. **Camera:** connect the receiver and check the picture (`camera_test.ipynb`).
 2. **Collect demos:** fly the course with the keyboard while recording (`keyboard_control_IL.py`).
 3. **Check each demo:** done automatically when you land (plots + a video of what the camera saw).
-4. **Build your dataset:** the TAs have already collected 38 demos; you can collect some more.
-5. **Train a model:** your own design, fed by `dataloader.py`.
-6. **Fly it:** run your model in a control loop. **The camera image must be processed exactly as in training.**
+4. Use the recorded images and commands in `il_dataset/`.
+5. Train the flow matching policy with `train.py`.
+6. Replay the checkpoint with `player.py replay` and run a flight with `player.py live`.
 7. **Present on demo day:** 4-5 slides on your technical approach.
 
-Everything is in the final project folder of the course repo, `F2026/FinalProject/`. Run every command below from there (`cd F2026/FinalProject` first).
+Run the commands below from this repository's `FinalProject/` directory.
 
 | File | What it is |
 | --- | --- |
@@ -20,7 +20,12 @@ Everything is in the final project folder of the course repo, `F2026/FinalProjec
 | `keyboard_control_IL.py` | Fly with the keyboard and record synchronized (image, state, action) at 20 Hz. Its control loop provides an example of reading the camera while flying |
 | `analyze_il_data.py` | Checks a demo and makes plots + a video of the camera images. Runs automatically after each demo |
 | `dataloader.py` | PyTorch `Dataset`/`DataLoader` over a folder of demos, plus `preprocess_frame` for flight time |
-| `il_dataset.zip` | 38 demos recorded by the course staff (1.2 GB). Not in the repo: [download from Google Drive](https://drive.google.com/file/d/1hgEG0j39_dQzKIepr9XRy3im8qH9uI3t/view?usp=drive_link) |
+| `il_dataset/` | Raw training inputs, indexed by trial. Each contains camera JPEGs, its command log, and metadata |
+| `labeled_videos/` | Derived videos, plots, and reports, grouped by source dataset and trial |
+| `model.py`, `flow_matching.py` | Image encoder, action vector field, flow matching loss, and sampler |
+| `train.py`, `policy.py`, `player.py` | Train a checkpoint, load it for inference, and replay or fly it |
+| `simulation.py`, `simulation_room.xml` | Run the player in a rendered indoor pole course and score collisions and landings |
+| `landing.py` | Measure forward displacement and hand off to the scripted descent |
 
 ## 0. Setup
 
@@ -36,7 +41,7 @@ Training needs PyTorch, which conflicts with the `mae345` env, so make a second 
 ```
 conda create -n mae345-il python=3.11
 conda activate mae345-il
-pip install torch torchvision opencv-python numpy matplotlib cflib pynput
+pip install torch torchvision opencv-python numpy matplotlib cflib pynput "mujoco>=3.2,<4"
 ```
 
 **macOS permissions** (one time):
@@ -109,14 +114,16 @@ The receiver draws an overlay along the top of the image: signal strength, frequ
 
 ## 3. Check each demo
 
-When you land, the script runs `analyze_il_data.py` on the demo (skip it with `--no-analysis`). It writes these into the trial folder:
+When you land, the script runs `analyze_il_data.py` on the demo (skip it with `--no-analysis`). Derived outputs go under `labeled_videos/<source dataset>/<trial>/`, next to the source dataset directory.
 
 | File | What to look for |
 | --- | --- |
-| `trajectory.mp4` | Video of the camera images, at real speed: exactly what your policy will see. Open it with `open imitation_data/trial_XX/trajectory.mp4` |
+| `trajectory.mp4`, `trajectory.gif` | Playback of the recorded camera images |
 | `image_samples.png` | No overlay text at the top, no static |
 | `trajectory_analysis.png` | The flight path: did it go where you meant? |
 | `action_analysis.png` | The commands you sent |
+| `analysis_report.json` | Data quality and summary statistics |
+| `policy_vs_pilot-*.mp4` | Replay with pilot and policy steering labels, produced by `player.py replay --video` |
 
 It also prints the collection rate (about 18 Hz is normal) and any gaps in the data. To re-run it: `python analyze_il_data.py imitation_data/trial_XX`, or `python analyze_il_data.py` for every trial. Discard or re-fly any demo that looks wrong.
 
@@ -134,95 +141,70 @@ trial_XX/
 - **state:** `x, y, z, vx, vy, vz, roll, pitch, yaw`, from the Flow deck and the drone's estimator.
 - **action:** the command you were sending, `[vx, vy, vz, yaw_rate]` in m/s and deg/s.
 
-1. **Download the staff demos:** [`il_dataset.zip`](https://drive.google.com/file/d/1hgEG0j39_dQzKIepr9XRy3im8qH9uI3t/view?usp=drive_link) (1.2 GB, Google Drive, Princeton login), then move it into `F2026/FinalProject/` and unzip it there:
+This checkout includes 68 raw trials. IDs 01–38 contain the staff demonstrations and IDs 39–68 contain the team's recordings. A trial's folder name is its ID in this dataset. For an additional flight, copy its `images/`, `data_log.json`, and `metadata.json` into the next unused `il_dataset/trial_XX/` folder. The staff archive is also available on the [course Drive](https://drive.google.com/file/d/1hgEG0j39_dQzKIepr9XRy3im8qH9uI3t/view?usp=drive_link).
 
-   ```
-   mv ~/Downloads/il_dataset.zip .
-   unzip il_dataset.zip
-   ```
+```text
+il_dataset/trial_39/images/                      training frames
+il_dataset/trial_39/data_log.json                synchronized commands and state
+il_dataset/trial_39/metadata.json                camera and timing settings
+labeled_videos/il_dataset/trial_39/              videos, plots and reports from this trial
+runs/<run>/                                     model checkpoints and training metrics
+```
 
-   This gives `F2026/FinalProject/il_dataset/trial_01` … `trial_38`. If your browser already unzipped it (Safari does), move the `il_dataset` folder from `~/Downloads` instead. The staff demos are recorded at crop 110 and come from several pilots, steering styles and pole layouts. Watch a few of their videos: `python analyze_il_data.py il_dataset/trial_01`, then open `il_dataset/trial_01/trajectory.mp4`.
-2. **Copy your demos in** after the staff ones: your `trial_01` becomes `trial_39`, your `trial_02` becomes `trial_40`, and so on. The data loader reads one folder. This copies every demo in `imitation_data/` (your originals stay where they are):
-
-   ```
-   i=39; for d in imitation_data/trial_*; do cp -r "$d" "il_dataset/trial_$i"; i=$((i+1)); done
-   ```
-
-   When you're done, the folder looks like this:
-
-   ```
-   F2026/FinalProject/
-     dataloader.py, keyboard_control_IL.py, ...
-     imitation_data/   trial_01, trial_02, ...         your demos, as recorded
-     il_dataset/       trial_01 ... trial_38 (staff)   what you train on
-                       trial_39, trial_40, ... (yours)
-   ```
-
-3. **Check the result:** `python dataloader.py` (in `mae345-il`) loads everything and prints the action set and how often each action occurs. It also checks that flight-time preprocessing matches training (step 6).
+Run `python dataloader.py` in `mae345-il` to check action counts and verify that replay and live preprocessing agree.
 
 **Mixed crops:** every image has to cover the same part of the camera frame, so the loader crops every demo to the **largest** crop in the folder. With the staff demos that's 110, so your crop-80 demos lose 30 more rows when loaded. Nothing changes on disk. Removed rows can't be put back, so you can't train at a smaller crop than any demo was recorded with.
 
-## 5. Train a model
+## 5. Train the flow matching policy
 
-The model and training loop are yours to design. The data loader gives you batches:
+This checkout includes a one-epoch checkpoint for exercising the player and a labeled replay from held-out trial 41. To reproduce it, run `python player.py replay --checkpoint checkpoints/flow-setup/best.pt --trial 41 --video`.
 
-```python
-from dataloader import create_dataloaders
-
-train_loader, val_loader = create_dataloaders('il_dataset', batch_size=32)
-batch = next(iter(train_loader))
-batch['observation']   # [B, 3, H, W] images, cropped, resized to H x W = 144 x 256, ImageNet-normalized
-batch['state']         # [B, 9]   standardized (see normalize_states)
-batch['action']        # [B, 4]   vx, vy, vz, yaw_rate, as commanded
-batch['action_class']  # [B]      index of the action in the action set
+```sh
+python train.py --out runs/course --epochs 20
+python player.py replay --checkpoint runs/course/best.pt
+python player.py replay --checkpoint runs/course/best.pt --trial 41 --video
 ```
 
-What the loader does for you:
+The first command creates a new run directory. With the default seed, the loader splits 54 whole trials into training and 14 into validation. Reproduce another split with `--train-trials` and `--val-trials`. Replay defaults to the validation IDs saved in the checkpoint. Trial 41 is held out under the default split.
 
-- **Crop:** brings every demo to the same crop (step 4).
-- **Idle frames:** drops the hover before your first command and after your last.
-- **Split:** splits whole demos into train/validation, seeded. Splitting individual frames would leak, since neighbouring frames are nearly identical.
-- **Augmentation (training only):** small shifts and color jitter. It also mirrors images left-right and **mirrors the labels with them** (left becomes right). Flipping only the image would teach the wrong direction.
-- **Validation:** uses the training set's normalization and action set.
+The CNN encodes one normalized camera image. The action network learns the direction from Gaussian noise to a demonstrated sequence of forward and lateral commands. Training scales these commands by the largest absolute planar speed in the training split. A horizontal flip mirrors the entire sequence. The default horizon is one command. For a four-command plan, train with `--horizon 4`. Windows end at trial boundaries, trimmed idle periods and recording gaps longer than two nominal frame periods.
 
-**Discrete actions:** the keyboard only produces a handful of distinct commands (forward, forward-left, slide right, ...), listed in `train_loader.dataset.action_set`. You can treat the problem as classification over those (`action_class`), or as regression on `action`. Which works better is a design choice worth exploring. 
+Each epoch samples plans on the validation images and scores the first command, which is the command the player uses. `metrics.jsonl` records average absolute errors for forward and lateral velocity and lateral error on turning frames, all in m/s. `best.pt` is selected by mean planar error. It contains the weights, model dimensions, horizon, Euler steps, image settings, action scale and bounds, command order, and trial split.
 
-**When you save your model, save the data settings with it:**
+With `--video`, replay writes one MP4 per selected trial in `labeled_videos/<dataset>/<trial>/`. Two captions give the recorded and predicted velocities at each evaluated frame.
 
-```python
-torch.save({'model': model.state_dict(),
-            'stats': train_loader.dataset.get_stats()},   # crop, image size, normalization, action set
-           'my_policy.pt')
+Test a distance-triggered landing on a recorded flight using the included checkpoint.
+
+```sh
+python player.py replay --checkpoint checkpoints/flow-setup/best.pt --trial 41 --land-after-m 1.0 --video
 ```
 
-## 6. Fly your policy: inference must match training
+The threshold is forward displacement in meters, computed as the current estimated x position minus its value at the start of the recording. Replay reports the first crossing and evaluates steering only on earlier frames. The distance-specific video marks the handoff over the original recorded footage. A null landing event means that trial ended below the requested distance.
 
-At flight time, your model has to receive exactly the kind of input it was trained on: same crop, same color order (RGB), same resize, same normalization. `preprocess_frame` does all of that from the raw 640x480 camera frame, using the settings you saved:
+### Test the checkpoint in simulation
 
-```python
-import torch
-from dataloader import preprocess_frame
-
-ckpt = torch.load('my_policy.pt')
-model = MyModel(...)
-model.load_state_dict(ckpt['model'])
-model.eval()
-stats = ckpt['stats']
-
-# In your control loop, with cap = cv2.VideoCapture(<receiver index>) and mc = MotionCommander(scf):
-ret, frame = cap.read()                       # the raw frame. Don't crop it yourself
-x = preprocess_frame(frame, stats['crop_top'], tuple(stats['image_size']))   # [1, 3, H, W]
-with torch.no_grad():
-    out = model(x)
-vx, vy, vz, yaw_rate = ...                    # e.g. stats['action_set'][out.argmax()] for a classifier
-mc.start_linear_motion(vx, vy, vz, yaw_rate)
+```sh
+python player.py sim --checkpoint checkpoints/flow-setup/best.pt --land-after-m 2.5 --episodes 3 --results runs/simulation/cnn.json
+python player.py sim --checkpoint checkpoints/flow-setup/best.pt --layout center --episodes 1 --video
 ```
 
-- **Normalized targets:** if you trained on normalized actions (`normalize_actions=True`), undo it before sending: `action * stats['action_stats']['std'] + stats['action_stats']['mean']`. If your model also takes the state, normalize it with `stats['state_stats']` the same way.
-- **Any processing you add in training** (a different crop, image size, grayscale, ...) has to happen at flight time too. Put it in one function and call it from both places.
-- **The control loop:** `keyboard_control_IL.py` shows how to connect, arm (`send_arming_request`), set up the PID controller, take off, send velocity commands at 20 Hz and land. Your flight script can follow the same structure, with the model in place of the keyboard.
-- **Landing:** your demos stop recording when you press `l`, so a policy trained on them never sees a landing and can't learn when to land. Decide that in your flight script. One option: land once the drone's position estimate (`stateEstimate.x`, logged as in `keyboard_control_IL.py`) shows it has flown as far forward as your demos did.
-- **Safety:** always keep a way to land at once (e.g. Ctrl-C → `mc.land()`) and a time limit on the loop.
+MuJoCo starts the drone in a 0.5 m hover. At 20 Hz, the player reads the simulated forward camera and sends the first command in the sampled plan. The next camera view depends on that motion. The course provides an open lane, a center pole and two mirrored slaloms. Each seed changes the policy's sampled noise. Use `--layout` to select courses and `--seed` to set the first seed.
+
+At the requested forward displacement the player commands zero horizontal speed and descends at 0.2 m/s. A successful episode requires floor contact inside the 0.5 m square goal. The report distinguishes collisions, landings outside the goal, and timeouts. With `--video`, the first episode per layout goes in `labeled_videos/simulation/`. The model uses fixed attitude and velocity tracking in a synthetic room. Camera appearance and flight dynamics have not been calibrated against the physical course.
+
+The included CNN checkpoint landed inside the goal in 8 of 12 episodes at 2.5 m (seeds 0–2). It succeeded in all three open and mirrored layouts and two center-pole runs. It hit the center pole once and landed outside the goal in all three slalom runs. [Episode results](labeled_videos/simulation/cnn-results.json) · [Center-pole video](labeled_videos/simulation/flow-setup-best-center-seed0-2.5m.mp4)
+
+## 6. Fly a checkpoint
+
+```sh
+python player.py live --checkpoint runs/course/best.pt --group 1 --camera 0 --seconds 15
+```
+
+Add `--land-after-m 1.0` to hand off after one meter, or set the course distance in meters. The player anchors `stateEstimate.x` after the takeoff hover. At the first measured crossing it stops horizontal motion and hands control to `MotionCommander.land()`, which descends at 0.2 m/s. After landing it disarms the drone. Expired position data, the time limit, and operator abort can also initiate landing.
+
+Choose your radio channel and receiver camera index. For a 640×480 MJPEG receiver, pass `--stream-url URL` in place of `--camera`. The player checks camera inference and the estimator on the ground. Press Enter to take off. The flight uses the collector's 0.5 m height and three-second hover, then sends the first action of each fresh plan at up to 20 Hz. The policy commands zero vertical speed and yaw rate. Ctrl-C, the time limit, a camera error or an expired command initiates landing and disarming. The default maximum command age is 0.5 seconds.
+
+To use the policy in another player, load once with `FlowMatchingPolicy.from_checkpoint(path)`. Call `policy.plan_frame(raw_bgr)` for a NumPy array of shape `[horizon, 4]` ordered `vx, vy, vz, yaw_rate`. Raw receiver frames go through the saved crop and resize. Offline replay uses the dataset's preprocessed JPEG observations.
 
 ## 7. Demo day: flights
 

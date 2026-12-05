@@ -1,0 +1,39 @@
+<mujoco model="indoor pole course">
+  <option timestep="0.01" integrator="implicitfast"/>
+  <visual>
+    <global offwidth="640" offheight="480"/>
+    <headlight ambient=".5 .5 .5" diffuse=".6 .6 .6" specular="0 0 0"/>
+  </visual>
+  <asset>
+    <texture name="grass" type="2d" builtin="flat" rgb1=".22 .29 .13" mark="random"
+             markrgb=".29 .32 .18" random=".22" width="128" height="128"/>
+    <material name="turf" texture="grass" texrepeat="12 12" texuniform="true" reflectance="0"/>
+  </asset>
+  <worldbody>
+    <light pos="1 0 3" dir="0 0 -1" directional="true" castshadow="false"/>
+    <geom name="floor" type="plane" size="6 4 .1" material="turf"/>
+    <geom name="left_wall" type="box" pos="1.4 1.05 1.25" size="2.8 .025 1.25" rgba=".81 .81 .78 1"/>
+    <geom name="right_wall" type="box" pos="1.4 -1.05 1.25" size="2.8 .025 1.25" rgba=".81 .81 .78 1"/>
+    <geom name="end_wall" type="box" pos="3.7 0 1.25" size=".025 1.05 1.25" rgba=".77 .73 .26 1"/>
+    <geom type="box" pos="1.4 .93 .001" size="2.8 .012 .001" rgba=".92 .91 .81 1" contype="0" conaffinity="0"/>
+    <geom type="box" pos="1.4 -.93 .001" size="2.8 .012 .001" rgba=".92 .91 .81 1" contype="0" conaffinity="0"/>
+    <body name="goal">
+      <geom type="box" pos="-.25 0 .002" size=".008 .25 .001" rgba="1 1 1 1" contype="0" conaffinity="0"/>
+      <geom type="box" pos=".25 0 .002" size=".008 .25 .001" rgba="1 1 1 1" contype="0" conaffinity="0"/>
+      <geom type="box" pos="0 -.25 .002" size=".25 .008 .001" rgba="1 1 1 1" contype="0" conaffinity="0"/>
+      <geom type="box" pos="0 .25 .002" size=".25 .008 .001" rgba="1 1 1 1" contype="0" conaffinity="0"/>
+    </body>
+    <body name="drone" gravcomp="1">
+      <joint name="forward" type="slide" axis="1 0 0"/>
+      <joint name="left" type="slide" axis="0 1 0"/>
+      <joint name="up" type="slide" axis="0 0 1"/>
+      <geom name="airframe" type="cylinder" size=".08 .025" mass=".04" rgba=".13 .13 .13 1"/>
+      <camera name="fpv" pos=".055 0 .038" xyaxes="0 -1 0 0 0 1" fovy="80"/>
+    </body>
+  </worldbody>
+  <actuator>
+    <velocity joint="forward" kv=".32"/>
+    <velocity joint="left" kv=".32"/>
+    <velocity joint="up" kv=".32"/>
+  </actuator>
+</mujoco>

@@ -803,18 +803,18 @@ def run_analysis(trial_dir):
 
     print(f"\nAnalyzing {trial_dir} ...")
     try:
-        analyze_trial(trial_dir)
+        output_dir = analyze_trial(trial_dir)
     except Exception as e:
         print(f"Analysis failed ({e}); the demo itself is saved. "
               f"Re-run it with: python analyze_il_data.py {trial_dir}")
         return
-    print(f"\nOutputs in {trial_dir}:")
+    print(f"\nOutputs in {output_dir}:")
     for name, what in [('trajectory.mp4', "video of the camera images (what the policy will see)"),
                        ('trajectory_analysis.png', 'flight path and state over time'),
                        ('action_analysis.png', 'the commands you sent'),
                        ('image_samples.png', 'sample frames: check there is no overlay text or static')]:
         print(f"  {name:24} {what}")
-    print(f"Watch the video:  open {Path(trial_dir) / 'trajectory.mp4'}")
+    print(f"Watch the video:  open {output_dir / 'trajectory.mp4'}")
 
 
 if __name__ == '__main__':

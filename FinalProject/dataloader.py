@@ -90,7 +90,7 @@ def mean_forward_distance(data_dir=DEFAULT_DATA_DIR, trial_numbers=None) -> floa
     for d in sorted(Path(data_dir).iterdir()):
         if d.is_dir() and d.name.startswith('trial_') and (d / 'data_log.json').exists():
             if trial_numbers is None or int(d.name.split('_')[1]) in trial_numbers:
-                log = json.load(open(d / 'data_log.json'))
+                log = json.loads((d / 'data_log.json').read_text(encoding='utf-8'))
                 dists.append(log[-1]['state']['x'] - log[0]['state']['x'])
     if not dists:
         raise ValueError(f"No trials found in {data_dir} (trial_numbers={trial_numbers})")
@@ -104,7 +104,7 @@ def recorded_crops(data_dir=DEFAULT_DATA_DIR, trial_numbers=None) -> Dict[int, i
         if d.is_dir() and d.name.startswith('trial_') and (d / 'metadata.json').exists():
             n = int(d.name.split('_')[1])
             if trial_numbers is None or n in trial_numbers:
-                crops[n] = json.load(open(d / 'metadata.json')).get('crop_top')
+                crops[n] = json.loads((d / 'metadata.json').read_text(encoding='utf-8')).get('crop_top')
     missing = [n for n, c in crops.items() if c is None]
     if missing:
         raise ValueError(f"trials {missing} have no crop_top in metadata.json, can't check the crop")
@@ -123,6 +123,19 @@ def build_action_set(actions) -> List[Tuple[float, ...]]:
     return sorted(keys)
 
 
+def action_window_starts(trial, horizon):
+    """Starts of complete action windows within one trimmed, continuous recording."""
+    start, end = trial['start'], trial['end']
+    log = trial['data_log']
+    max_gap = 2.0 / trial['metadata']['collection_rate_hz']
+    run_start = start
+    for i in range(start, end):
+        if i > start and not 0 < log[i]['timestamp'] - log[i - 1]['timestamp'] <= max_gap:
+            run_start = i
+        if i - run_start + 1 >= horizon:
+            yield i - horizon + 1
+
+
 class CrazyflieILDataset(Dataset):
     """PyTorch Dataset over the trial folders in `data_dir`."""
 
@@ -139,6 +152,7 @@ class CrazyflieILDataset(Dataset):
         stats: Optional[Dict] = None,
         action_set: Optional[List[List[float]]] = None,
         verbose: bool = True,
+        action_horizon: Optional[int] = None,
     ):
         """
         Args:
@@ -159,6 +173,8 @@ class CrazyflieILDataset(Dataset):
                    distinct actions in this dataset (plus their mirrors).
                    create_dataloaders passes the set from ALL trials, so an
                    action that only appears in validation still has a class.
+            action_horizon: Also return action_sequence [horizon, 4], starting at
+                   the observed image. Complete windows stay inside a single trial.
         """
         self.data_dir = Path(data_dir)
         self.image_size = tuple(image_size)
@@ -166,6 +182,9 @@ class CrazyflieILDataset(Dataset):
         self.normalize_actions = normalize_actions
         self.augment = augment
         self.trim_idle = trim_idle
+        if action_horizon is not None and action_horizon < 1:
+            raise ValueError("action_horizon must be at least one")
+        self.action_horizon = action_horizon
         if stats is not None:
             if crop_top is not None and crop_top != stats['crop_top']:
                 raise ValueError(f"crop_top={crop_top} differs from the training crop {stats['crop_top']}")
@@ -177,6 +196,8 @@ class CrazyflieILDataset(Dataset):
         self.trials = []
         self.samples = []
         self._load_trials(trial_numbers)
+        if not self.samples:
+            raise ValueError(f"No usable frames in {data_dir} for trials {trial_numbers}")
 
         if stats is None:
             stats = self._compute_stats()
@@ -193,6 +214,11 @@ class CrazyflieILDataset(Dataset):
                                  f"training action set {self.action_set}")
 
         self.transform = _image_transform(self.image_size, augment)
+        if action_horizon is not None and action_horizon > 1:
+            self.samples = [(t, i) for t, trial in enumerate(self.trials)
+                            for i in action_window_starts(trial, action_horizon)]
+            if not self.samples:
+                raise ValueError(f"No continuous {action_horizon}-frame windows for trials {trial_numbers}")
 
         if verbose:
             print(f"Dataset: {len(self.trials)} trials {[t['trial_number'] for t in self.trials]}, "
@@ -225,8 +251,8 @@ class CrazyflieILDataset(Dataset):
         if not data_log_path.exists() or not metadata_path.exists():
             print(f"Warning: skipping {trial_dir.name} - data_log.json or metadata.json missing")
             return None
-        data_log = json.load(open(data_log_path))
-        metadata = json.load(open(metadata_path))
+        data_log = json.loads(data_log_path.read_text(encoding='utf-8'))
+        metadata = json.loads(metadata_path.read_text(encoding='utf-8'))
 
         recorded_crop = metadata.get('crop_top')
         if recorded_crop is None:
@@ -303,28 +329,32 @@ class CrazyflieILDataset(Dataset):
         image = cv2.cvtColor(image[trial['extra_crop']:], cv2.COLOR_BGR2RGB)
 
         state = np.array([entry['state'][k] for k in STATE_KEYS], dtype=np.float32)
-        action = np.array(entry['action'], dtype=np.float32)
+        window = trial['data_log'][i:i + (self.action_horizon or 1)]
+        actions = np.array([step['action'] for step in window], dtype=np.float32)
 
         # Mirror augmentation: flip the image AND the left/right parts of the labels
         if self.augment and random.random() < 0.5:
             image = np.ascontiguousarray(image[:, ::-1])
             state = state * MIRROR_STATE
-            action = action * MIRROR_ACTION
+            actions = actions * MIRROR_ACTION
 
-        action_class = self._action_index[_action_key(action)]
+        action_class = self._action_index[_action_key(actions[0])]
         state = torch.from_numpy(state)
-        action = torch.from_numpy(action)
+        actions = torch.from_numpy(actions)
         if self.normalize_states:
             state = (state - self.state_stats['mean']) / self.state_stats['std']
         if self.normalize_actions:
-            action = (action - self.action_stats['mean']) / self.action_stats['std']
+            actions = (actions - self.action_stats['mean']) / self.action_stats['std']
 
-        return {
+        sample = {
             'observation': self.transform(image),
             'state': state,
-            'action': action,
+            'action': actions[0],
             'action_class': torch.tensor(action_class, dtype=torch.long),
         }
+        if self.action_horizon is not None:
+            sample['action_sequence'] = actions
+        return sample
 
 
 def split_trials(data_dir=DEFAULT_DATA_DIR, val_fraction: float = 0.2, seed: int = 0):
@@ -351,6 +381,7 @@ def create_dataloaders(
     seed: int = 0,
     trim_idle: bool = True,
     crop_top: Optional[int] = None,
+    action_horizon: Optional[int] = None,
 ) -> Tuple[DataLoader, DataLoader]:
     """
     Train (augmented) and validation dataloaders. With no trial lists given,
@@ -376,9 +407,9 @@ def create_dataloaders(
                    for trials in (train_trials, val_trials)]
     action_set = build_action_set(np.concatenate(all_actions))
     train_dataset = CrazyflieILDataset(trial_numbers=train_trials, augment=True,
-                                       action_set=action_set, **common)
+                                       action_set=action_set, action_horizon=action_horizon, **common)
     val_dataset = CrazyflieILDataset(trial_numbers=val_trials, augment=False,
-                                     stats=train_dataset.get_stats(), **common)
+                                     stats=train_dataset.get_stats(), action_horizon=action_horizon, **common)
 
     loader_kw = dict(batch_size=batch_size, num_workers=num_workers,
                      pin_memory=torch.cuda.is_available(),  # only useful (and warning-free) on CUDA
