@@ -23,6 +23,7 @@ Run the commands below from this repository's `FinalProject/` directory.
 | `il_dataset/` | Raw training inputs, indexed by trial. Each contains camera JPEGs, its command log, and metadata |
 | `labeled_videos/` | Derived videos, plots, and reports, grouped by source dataset and trial |
 | `model.py`, `flow_matching.py` | Image encoder, action vector field, flow matching loss, and sampler |
+| `dinov2_encoder.py` | Frozen pretrained DINOv2-S/14 patch encoder and trainable spatial projection |
 | `train.py`, `policy.py`, `player.py` | Train a checkpoint, load it for inference, and replay or fly it |
 | `simulation.py`, `simulation_room.xml` | Run the player in a rendered indoor pole course and score collisions and landings |
 | `landing.py` | Measure forward displacement and hand off to the scripted descent |
@@ -168,6 +169,19 @@ python player.py replay --checkpoint runs/course/best.pt --trial 41 --video
 The first command creates a new run directory. With the default seed, the loader splits 54 whole trials into training and 14 into validation. Reproduce another split with `--train-trials` and `--val-trials`. Replay defaults to the validation IDs saved in the checkpoint. Trial 41 is held out under the default split.
 
 The CNN encodes one normalized camera image. The action network learns the direction from Gaussian noise to a demonstrated sequence of forward and lateral commands. Training scales these commands by the largest absolute planar speed in the training split. A horizontal flip mirrors the entire sequence. The default horizon is one command. For a four-command plan, train with `--horizon 4`. Windows end at trial boundaries, trimmed idle periods and recording gaps longer than two nominal frame periods.
+
+### Train with DINOv2
+
+```sh
+python -m pip install "transformers>=4.45,<5" safetensors
+python train.py --encoder dinov2 --epochs 2 --workers 2 --seed 0 --out runs/flow-dinov2
+python player.py replay --checkpoint runs/flow-dinov2/best.pt
+python player.py sim --checkpoint runs/flow-dinov2/best.pt --episodes 3 --land-after-m 2.5
+```
+
+DINOv2 uses the same camera crop and ImageNet normalization as the CNN. The loader resizes the image to 140 × 252 pixels. The encoder discards the class token and pools the 10 × 18 patch grid into 2 × 4 regions, preserving obstacle position for steering. Training updates the projection and flow head while the backbone stays frozen. The CNN remains the default for `train.py`.
+
+The player selects the encoder from the checkpoint. A DINOv2 checkpoint stores the learned layers and the exact revision of the pretrained backbone. The first run on a machine downloads that revision to the Hugging Face cache. With the weights cached, set `HF_HUB_OFFLINE=1` to train, replay, or simulate offline. [Pretrained weights and model card](https://huggingface.co/facebook/dinov2-small/tree/ed25f3a31f01632728cabb09d1542f84ab7b0056)
 
 Each epoch samples plans on the validation images and scores the first command, which is the command the player uses. `metrics.jsonl` records average absolute errors for forward and lateral velocity and lateral error on turning frames, all in m/s. `best.pt` is selected by mean planar error. It contains the weights, model dimensions, horizon, Euler steps, image settings, action scale and bounds, command order, and trial split.
 

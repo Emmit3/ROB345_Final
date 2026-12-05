@@ -33,7 +33,7 @@ class FlowMatchingPolicy:
         if saved["action_keys"] != ACTION_KEYS:
             raise ValueError(f"Unexpected checkpoint command order: {saved['action_keys']}")
         model = FlowActionModel(**saved["model_config"])
-        model.load_state_dict(saved["model"])
+        model.learned_layers().load_state_dict(saved["model"])
         model.to(device or default_device()).eval()
         return cls(model, saved["stats"], val_trials=saved["val_trials"], seed=saved.get("seed", 0),
                    **saved["policy_config"])

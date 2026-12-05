@@ -10,7 +10,8 @@ from pathlib import Path
 import numpy as np
 import torch
 
-from dataloader import ACTION_KEYS, DEFAULT_DATA_DIR, create_dataloaders, split_trials
+from dataloader import ACTION_KEYS, DEFAULT_DATA_DIR, IMAGE_SIZE, create_dataloaders, split_trials
+from dinov2_encoder import IMAGE_SIZE as DINO_IMAGE_SIZE, MODEL_REVISION
 from flow_matching import flow_loss
 from model import FlowActionModel
 from policy import FlowMatchingPolicy, action_errors, default_device, replay_actions
@@ -36,6 +37,8 @@ def main():
     parser.add_argument("--batch-size", type=int, default=64)
     parser.add_argument("--workers", type=int, default=0)
     parser.add_argument("--lr", type=float, default=1e-3)
+    parser.add_argument("--encoder", choices=("cnn", "dinov2"), default="cnn",
+                        help="Camera encoder (dinov2 uses a frozen pretrained ViT-S/14)")
     parser.add_argument("--horizon", type=int, default=1, help="Number of commands predicted per image")
     parser.add_argument("--steps", type=int, default=8, help="Euler steps per sampled plan")
     parser.add_argument("--seed", type=int, default=0)
@@ -61,19 +64,22 @@ def main():
     random.seed(args.seed)
     np.random.seed(args.seed)
     torch.manual_seed(args.seed)
-    train, val = create_dataloaders(args.data, train_trials=train_ids, val_trials=val_ids,
+    image_size = DINO_IMAGE_SIZE if args.encoder == "dinov2" else IMAGE_SIZE
+    train, val = create_dataloaders(args.data, train_trials=train_ids, val_trials=val_ids, image_size=image_size,
                                     batch_size=args.batch_size, num_workers=args.workers,
                                     normalize_actions=False, action_horizon=args.horizon)
-    model_config = dict(horizon=args.horizon, feature_dim=64)
+    model_config = dict(horizon=args.horizon, feature_dim=64, encoder_type=args.encoder)
+    if args.encoder == "dinov2":
+        model_config["backbone_revision"] = MODEL_REVISION
     model = FlowActionModel(**model_config).to(args.device)
-    optimizer = torch.optim.AdamW(model.parameters(), lr=args.lr)
+    optimizer = torch.optim.AdamW(model.learned_layers().parameters(), lr=args.lr)
     policy_config = dict(**training_action_limits(train.dataset), sampling_steps=args.steps)
     stats = train.dataset.get_stats()
     policy = FlowMatchingPolicy(model, stats, **policy_config)
 
     run = args.out or Path(__file__).resolve().parent / "runs" / datetime.now().strftime("%Y%m%d-%H%M%S-%f")
     run.mkdir(parents=True, exist_ok=False)
-    print(f"Run: {run} | device: {args.device}", flush=True)
+    print(f"Run: {run} | encoder: {args.encoder} | device: {args.device}", flush=True)
     best_mae = float("inf")
     for epoch in range(1, args.epochs + 1):
         model.train()
@@ -96,7 +102,7 @@ def main():
             log.write(json.dumps(metrics) + "\n")
         if metrics["mae"] < best_mae:
             best_mae = metrics["mae"]
-            checkpoint = dict(model=model.state_dict(), model_config=model_config,
+            checkpoint = dict(model=model.learned_layers().state_dict(), model_config=model_config,
                               policy_config=policy_config, stats=stats, action_keys=ACTION_KEYS,
                               train_trials=[t["trial_number"] for t in train.dataset.trials],
                               val_trials=[t["trial_number"] for t in val.dataset.trials],
