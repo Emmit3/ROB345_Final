@@ -17,6 +17,9 @@ from landing import DEFAULT_LANDING_DISTANCE_M, position_log, recorded_landing
 from policy import FlowMatchingPolicy, action_errors, replay_actions
 
 
+DEFAULT_NAVIGATION_SECONDS = 25
+
+
 def replay(args, policy):
     trials = args.trial or list(policy.val_trials)
     seed = policy.seed if args.seed is None else args.seed
@@ -238,14 +241,16 @@ def main(argv=None):
     simulation.add_argument("--layout", nargs="+", choices=LAYOUTS, default=list(LAYOUTS))
     simulation.add_argument("--episodes", type=int, default=3, help="Policy noise seeds per layout")
     simulation.add_argument("--seed", type=int, default=0)
-    simulation.add_argument("--seconds", type=float, default=25, help="Navigation time before landing")
+    simulation.add_argument("--seconds", type=float, default=DEFAULT_NAVIGATION_SECONDS,
+                            help=f"Navigation time limit in seconds (default {DEFAULT_NAVIGATION_SECONDS})")
     simulation.add_argument("--video", action="store_true", help="Record the first seed of each layout")
     simulation.add_argument("--results", type=Path, help="Save per-episode JSON results")
     source = flight.add_mutually_exclusive_group()
     source.add_argument("--camera", type=int, default=0)
     source.add_argument("--stream-url", help="Raw 640x480 multipart MJPEG receiver URL")
     flight.add_argument("--group", type=int, required=True, help="Crazyflie radio channel")
-    flight.add_argument("--seconds", type=float, default=15, help="Time limit after the takeoff hover")
+    flight.add_argument("--seconds", type=float, default=DEFAULT_NAVIGATION_SECONDS,
+                        help=f"Time limit after the takeoff hover (default {DEFAULT_NAVIGATION_SECONDS} seconds)")
     flight.add_argument("--frame-timeout", type=float, default=0.5, help="Maximum command age in seconds")
     args = parser.parse_args(argv)
     if args.land_after_m is not None and (not math.isfinite(args.land_after_m) or args.land_after_m <= 0):

@@ -18,7 +18,7 @@ from dataloader import ACTION_KEYS, STATE_KEYS, CrazyflieILDataset
 from flow_matching import flow_loss, sample_actions
 from landing import DEFAULT_LANDING_DISTANCE_M, LiveDistance, recorded_landing
 from model import FlowActionModel
-from player import armed_flight, drive, main, replay
+from player import DEFAULT_NAVIGATION_SECONDS, armed_flight, drive, main, replay
 from policy import FlowMatchingPolicy
 
 
@@ -190,6 +190,8 @@ class PolicyTests(unittest.TestCase):
                 args = [mode, "--checkpoint", "example.pt", *extra]
                 main(args)
                 self.assertEqual(handler.call_args.args[0].land_after_m, DEFAULT_LANDING_DISTANCE_M)
+                if mode in ("live", "sim"):
+                    self.assertEqual(handler.call_args.args[0].seconds, DEFAULT_NAVIGATION_SECONDS)
                 main([*args, "--land-after-m", "1"])
                 self.assertEqual(handler.call_args.args[0].land_after_m, 1)
             main(["replay", "--checkpoint", "example.pt", "--full-trial"])

@@ -208,15 +208,35 @@ MuJoCo starts the drone in a 0.5 m hover. At 20 Hz, the player reads the simulat
 
 At the requested forward displacement the player commands zero horizontal speed and descends at 0.2 m/s. A successful episode requires floor contact inside the 0.5 m square goal. The report records the reason, time and forward distance at the start of descent, along with the final position and outcome. With `--video`, the first episode per layout goes in `labeled_videos/simulation/`. The model uses fixed attitude and velocity tracking in a synthetic room. Camera appearance and flight dynamics have not been calibrated against the physical course.
 
-The included CNN checkpoint landed inside the goal in 8 of 12 episodes at 2.5 m (seeds 0–2). It succeeded in all three open and mirrored layouts and two center-pole runs. It hit the center pole once and landed outside the goal in all three slalom runs. [Episode results](labeled_videos/simulation/cnn-results.json) · [Center-pole video](labeled_videos/simulation/flow-setup-best-center-seed0-2.5m.mp4)
+### Results on the included checkpoints
+
+Both models used the same 54 training trials and 14 held-out trials. Command errors below use all 3,709 held-out frames, including 1,473 turning frames. Simulation uses the default 2.5 m landing distance with seeds 0–2 per layout. Each course column counts touchdowns inside the goal.
+
+| Encoder | Mean planar error (m/s) | Lateral error on turns (m/s) | Open | Center pole | Slalom | Mirrored | Total in goal |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| CNN | 0.0712 | 0.1747 | 3/3 | 2/3 | 0/3 | 3/3 | 8/12 |
+| DINOv2-S/14 | 0.0672 | 0.1574 | 0/3 | 0/3 | 0/3 | 1/3 | 1/12 |
+
+The CNN hit the center pole once and landed outside the goal three times. DINOv2 reached the landing threshold after 16.75–18.50 seconds and touched down in 11 episodes. Ten of those touchdowns missed the goal laterally. One flight hit a pole before the handoff. On the successful mirrored course, seed 2 triggered descent at 2.503 m and touched down at x = 2.519 m, y = 0.226 m. [CNN results](labeled_videos/simulation/cnn-results.json) · [CNN center-pole video](labeled_videos/simulation/flow-setup-best-center-seed0-2.5m.mp4) · [DINOv2 results](labeled_videos/simulation/dinov2-results.json) · [DINOv2 landing video](labeled_videos/simulation/flow-dinov2-best-mirrored-seed2-2.5m.mp4)
+
+An always-forward command of 0.2 m/s has a mean planar error of 0.0408 m/s on this split and a lateral error of 0.2000 m/s during turns. Many recorded frames command straight flight, which makes overall command error a poor predictor of obstacle-course success.
+
+On an RTX 4070 Laptop GPU, raw-frame preprocessing and plan generation took a median of 13.2 ms for DINOv2 (95th percentile 18.2 ms) and 4.1 ms for the CNN (95th percentile 6.8 ms). These timings cover 96 calls after warm-up using frames from trial 41. Camera capture and radio transmission were outside the measurement.
+
+The DINOv2 training run selected epoch 1 of 2. After installing its dependencies, rerun the included checkpoint directly from `FinalProject/`.
+
+```sh
+python player.py sim --checkpoint checkpoints/flow-dinov2/best.pt --layout mirrored --seed 2 --episodes 1 --video
+python player.py replay --checkpoint checkpoints/flow-dinov2/best.pt --trial 41
+```
 
 ## 6. Fly a checkpoint
 
 ```sh
-python player.py live --checkpoint runs/course/best.pt --group 1 --camera 0 --seconds 15
+python player.py live --checkpoint runs/course/best.pt --group 1 --camera 0
 ```
 
-Live flight uses the 2.5 m threshold automatically. For a one-meter test, add `--land-after-m 1.0`. The player anchors `stateEstimate.x` after the takeoff hover. At the first measured crossing it stops horizontal motion and hands control to `MotionCommander.land()`, which descends at 0.2 m/s. After landing it disarms the drone. Expired position data, the time limit, and operator abort can also initiate landing.
+Live flight uses the 2.5 m threshold automatically. For a one-meter test, add `--land-after-m 1.0`. The player anchors `stateEstimate.x` after the takeoff hover. At the first measured crossing it stops horizontal motion and hands control to `MotionCommander.land()`, which descends at 0.2 m/s. After landing it disarms the drone. The live and simulated navigation time limits both default to 25 seconds. Use `--seconds` to change that limit. Expired position data and operator abort can also initiate landing.
 
 Choose your radio channel and receiver camera index. For a 640×480 MJPEG receiver, pass `--stream-url URL` in place of `--camera`. The player checks camera inference and the estimator on the ground. Press Enter to take off. The flight uses the collector's 0.5 m height and three-second hover, then sends the first action of each fresh plan at up to 20 Hz. The policy commands zero vertical speed and yaw rate. Ctrl-C, the time limit, a camera error or an expired command initiates landing and disarming. The default maximum command age is 0.5 seconds.
 
