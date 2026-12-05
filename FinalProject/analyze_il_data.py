@@ -322,7 +322,7 @@ class ImitationDataProcessor:
         
         plt.close()
     
-    def create_video(self, fps=10, save_path=None, *, predictions=None):
+    def create_video(self, fps=10, save_path=None, *, predictions=None, landing_frame=None):
         """Write camera playback. Optional predictions map original log indices to commands."""
         name = "trajectory.mp4" if predictions is None else "policy_vs_pilot.mp4"
         save_path = Path(save_path) if save_path is not None else self.output_dir / name
@@ -341,7 +341,9 @@ class ImitationDataProcessor:
                     pilot = entry['action']
                     labels = [f"Pilot    vx {pilot[0]:+.3f}   vy {pilot[1]:+.3f} m/s",
                               "Policy   outside evaluation window"]
-                    if i in predictions:
+                    if landing_frame is not None and i >= landing_frame:
+                        labels[1] = "Controller    scripted landing (recorded footage)"
+                    elif i in predictions:
                         vx, vy = predictions[i][:2]
                         labels[1] = f"Policy   vx {vx:+.3f}   vy {vy:+.3f} m/s"
                     for row, label in enumerate(labels):

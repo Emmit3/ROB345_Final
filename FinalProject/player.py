@@ -4,16 +4,16 @@ import argparse
 import json
 import math
 import time
-from collections import defaultdict
 from contextlib import contextmanager
 from pathlib import Path
 from queue import Empty, Queue
 from threading import Event, Thread
 
 import cv2
-from torch.utils.data import DataLoader
+from torch.utils.data import DataLoader, Subset
 
 from dataloader import DEFAULT_DATA_DIR, CrazyflieILDataset
+from landing import position_log, recorded_landing
 from policy import FlowMatchingPolicy, action_errors, replay_actions
 
 
@@ -26,23 +26,41 @@ def replay(args, policy):
     found = {t["trial_number"] for t in dataset.trials}
     if missing := set(trials) - found:
         raise ValueError(f"Missing replay trials: {sorted(missing)}")
-    loader = DataLoader(dataset, batch_size=args.batch_size, shuffle=False)
+    samples = dataset.samples
+    scoring_data = dataset
+    landings = {}
+    if args.land_after_m is not None:
+        landings = {t: recorded_landing(trial["data_log"], args.land_after_m)
+                    for t, trial in enumerate(dataset.trials)}
+        before_landing = [j for j, (t, i) in enumerate(samples)
+                          if landings[t] is None or i < landings[t]["frame_index"]]
+        scoring_data = Subset(dataset, before_landing)
+        samples = [samples[j] for j in before_landing]
+    loader = DataLoader(scoring_data, batch_size=args.batch_size, shuffle=False)
     predicted, reference = replay_actions(policy, loader, seed=seed)
-    print(json.dumps(action_errors(predicted, reference), indent=2))
+    metrics = action_errors(predicted, reference)
+    if args.land_after_m is not None:
+        metrics["land_after_m"] = args.land_after_m
+        metrics["landing_events"] = {dataset.trials[t]["trial_number"]: event for t, event in landings.items()}
+    print(json.dumps(metrics, indent=2))
     if args.video:
         from analyze_il_data import ImitationDataProcessor
 
-        by_trial = defaultdict(dict)
-        for (trial_index, frame_index), command in zip(dataset.samples, predicted.tolist(), strict=True):
+        by_trial = {t: {} for t in range(len(dataset.trials))}
+        for (trial_index, frame_index), command in zip(samples, predicted.tolist(), strict=True):
             by_trial[trial_index][frame_index] = command
         for trial_index, commands in by_trial.items():
             trial = dataset.trials[trial_index]
             processor = ImitationDataProcessor(trial["trial_dir"])
             meta = trial["metadata"]
             run = args.checkpoint.resolve().parent.name
-            name = f"policy_vs_pilot-{run}-{args.checkpoint.stem}-seed{seed}.mp4"
+            suffix = "" if args.land_after_m is None else f"-land-{args.land_after_m:g}m"
+            name = f"policy_vs_pilot-{run}-{args.checkpoint.stem}-seed{seed}{suffix}.mp4"
+            event = landings.get(trial_index)
             processor.create_video(meta["total_timesteps"] / meta["duration"],
-                                   processor.output_dir / name, predictions=commands)
+                                   processor.output_dir / name, predictions=commands,
+                                   landing_frame=event["frame_index"] if event else None)
+    return metrics
 
 
 @contextmanager
@@ -74,6 +92,8 @@ def camera_commands(policy, camera_index, stream_url):
                 ok, frame = camera.read()
                 if not ok:
                     raise OSError("Camera stopped returning frames")
+                if stopped.is_set():
+                    break
                 command = policy.plan_frame(frame)[0]
                 publish((captured, tuple(float(value) for value in command)))
         except Exception as exc:
@@ -85,7 +105,7 @@ def camera_commands(policy, camera_index, stream_url):
     worker = Thread(target=capture, daemon=True)
     worker.start()
     try:
-        yield updates
+        yield updates, stopped
     finally:
         stopped.set()
         worker.join(timeout=1)
@@ -98,7 +118,7 @@ def read_command(updates, timeout):
     return captured, command
 
 
-def drive(motion, updates, duration, rate, max_age):
+def drive(motion, updates, duration, rate, max_age, distance=None):
     """Send at most one command per control tick and stop on stale observations."""
     started = time.monotonic()
     deadline = started + duration
@@ -107,10 +127,17 @@ def drive(motion, updates, duration, rate, max_age):
         now = time.monotonic()
         if now >= deadline:
             return
+        wait_until = min(deadline, expires)
+        if distance is not None:
+            crossing = distance.check()
+            if crossing is not None:
+                break
+            # Monitor the estimator even while waiting for a camera prediction.
+            wait_until = min(wait_until, now + 1.0 / rate)
         if now >= expires:
             raise TimeoutError("Camera command expired")
         try:
-            captured, command = read_command(updates, min(deadline, expires) - now)
+            captured, command = read_command(updates, wait_until - now)
         except Empty:
             continue
         now = time.monotonic()
@@ -118,10 +145,18 @@ def drive(motion, updates, duration, rate, max_age):
             return
         if now >= expires or now - captured >= max_age:
             raise TimeoutError("Camera command expired")
-        motion.start_linear_motion(*command)
+        if distance is None:
+            motion.start_linear_motion(*command)
+        else:
+            crossing = distance.check(lambda: motion.start_linear_motion(*command))
+            if crossing is not None:
+                break
         expires = captured + max_age
         next_tick = min(now + 1.0 / rate, deadline, expires)
         time.sleep(max(0.0, next_tick - time.monotonic()))
+    motion.stop()
+    print(f"Forward displacement {crossing:.3f} m. Starting controlled landing.")
+    return crossing
 
 
 @contextmanager
@@ -134,7 +169,7 @@ def armed_flight(platform, motion, height, speed):
         yield
     finally:
         try:
-            motion.land()
+            motion.land(velocity=speed)
         finally:
             platform.send_arming_request(False)
 
@@ -146,7 +181,7 @@ def live(args, policy):
     from cflib.positioning.motion_commander import MotionCommander
     from keyboard_control_IL import CONTROL_RATE_HZ, TAKEOFF_HEIGHT, VELOCITY, set_PID_controller
 
-    with camera_commands(policy, args.camera, args.stream_url) as updates:
+    with camera_commands(policy, args.camera, args.stream_url) as (updates, stop_predictions):
         try:
             read_command(updates, 15)  # Open the camera and warm up inference on the ground.
         except Empty:
@@ -155,16 +190,24 @@ def live(args, policy):
         with SyncCrazyflie(f"radio://0/{args.group}/2M", cf=Crazyflie(rw_cache="./cache")) as scf:
             set_PID_controller(scf)
             motion = MotionCommander(scf)
-            input("Camera and estimator ready. Press Enter to take off. Ctrl-C lands during flight. ")
-            try:
-                captured, _ = read_command(updates, args.frame_timeout)
-            except Empty:
-                raise TimeoutError("No fresh camera prediction before takeoff") from None
-            if time.monotonic() - captured >= args.frame_timeout:
-                raise TimeoutError("Camera prediction expired before takeoff")
             arming = getattr(scf.cf, "supervisor", scf.cf.platform)
-            with armed_flight(arming, motion, TAKEOFF_HEIGHT, VELOCITY):
-                drive(motion, updates, args.seconds, CONTROL_RATE_HZ, args.frame_timeout)
+            with position_log(scf.cf, args.land_after_m, CONTROL_RATE_HZ, args.frame_timeout) as distance:
+                input("Camera and estimator ready. Press Enter to take off. Ctrl-C lands during flight. ")
+                if distance is not None:
+                    distance.wait_ready()
+                try:
+                    captured, _ = read_command(updates, args.frame_timeout)
+                except Empty:
+                    raise TimeoutError("No fresh camera prediction before takeoff") from None
+                if time.monotonic() - captured >= args.frame_timeout:
+                    raise TimeoutError("Camera prediction expired before takeoff")
+                with armed_flight(arming, motion, TAKEOFF_HEIGHT, VELOCITY):
+                    try:
+                        if distance is not None:
+                            distance.begin()
+                        drive(motion, updates, args.seconds, CONTROL_RATE_HZ, args.frame_timeout, distance)
+                    finally:
+                        stop_predictions.set()
 
 
 def main():
@@ -175,6 +218,8 @@ def main():
     for mode in (offline, flight):
         mode.add_argument("--checkpoint", type=Path, required=True)
         mode.add_argument("--device", help="PyTorch device, e.g. cpu or cuda")
+        mode.add_argument("--land-after-m", type=float, metavar="METERS",
+                          help="Hand off to controlled landing at this forward displacement")
     offline.add_argument("--data", type=Path, default=DEFAULT_DATA_DIR)
     offline.add_argument("--trial", type=int, nargs="+", help="Trial IDs (default: saved validation split)")
     offline.add_argument("--batch-size", type=int, default=64)
@@ -187,6 +232,8 @@ def main():
     flight.add_argument("--seconds", type=float, default=15, help="Time limit after the takeoff hover")
     flight.add_argument("--frame-timeout", type=float, default=0.5, help="Maximum command age in seconds")
     args = parser.parse_args()
+    if args.land_after_m is not None and (not math.isfinite(args.land_after_m) or args.land_after_m <= 0):
+        parser.error("--land-after-m must be a finite positive distance in meters")
     if args.mode == "live" and not all(math.isfinite(v) and v > 0 for v in (args.seconds, args.frame_timeout)):
         parser.error("flight duration and frame timeout must be finite and positive")
     if args.mode == "replay" and args.batch_size < 1:

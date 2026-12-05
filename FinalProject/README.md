@@ -171,11 +171,21 @@ Each epoch samples plans on the validation images and scores the first command, 
 
 With `--video`, replay writes one MP4 per selected trial in `labeled_videos/<dataset>/<trial>/`. Two captions give the recorded and predicted velocities at each evaluated frame.
 
+Test a distance-triggered landing on a recorded flight using the included checkpoint.
+
+```sh
+python player.py replay --checkpoint checkpoints/flow-setup/best.pt --trial 41 --land-after-m 1.0 --video
+```
+
+The threshold is forward displacement in meters, computed as the current estimated x position minus its value at the start of the recording. Replay reports the first crossing and evaluates steering only on earlier frames. The distance-specific video marks the handoff over the original recorded footage. A null landing event means that trial ended below the requested distance.
+
 ## 6. Fly a checkpoint
 
 ```sh
 python player.py live --checkpoint runs/course/best.pt --group 1 --camera 0 --seconds 15
 ```
+
+Add `--land-after-m 1.0` to hand off after one meter, or set the course distance in meters. The player anchors `stateEstimate.x` after the takeoff hover. At the first measured crossing it stops horizontal motion and hands control to `MotionCommander.land()`, which descends at 0.2 m/s. After landing it disarms the drone. Expired position data, the time limit, and operator abort can also initiate landing.
 
 Choose your radio channel and receiver camera index. For a 640×480 MJPEG receiver, pass `--stream-url URL` in place of `--camera`. The player checks camera inference and the estimator on the ground. Press Enter to take off. The flight uses the collector's 0.5 m height and three-second hover, then sends the first action of each fresh plan at up to 20 Hz. The policy commands zero vertical speed and yaw rate. Ctrl-C, the time limit, a camera error or an expired command initiates landing and disarming. The default maximum command age is 0.5 seconds.
 

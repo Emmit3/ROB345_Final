@@ -63,6 +63,9 @@ def replay_actions(policy, loader, seed=0):
         plans = policy.plan_observations(batch["observation"], generator)
         predicted.append(plans[:, 0].cpu())
         reference.append(batch["action"])
+    if not predicted:
+        empty = torch.empty((0, len(ACTION_KEYS)))
+        return empty, empty.clone()
     return torch.cat(predicted), torch.cat(reference)
 
 
@@ -71,9 +74,9 @@ def action_errors(predicted, reference):
     turning = reference[:, 1] != 0
     return {
         "frames": len(reference),
-        "mae": error.mean().item(),
-        "vx_mae": error[:, 0].mean().item(),
-        "vy_mae": error[:, 1].mean().item(),
+        "mae": error.mean().item() if len(error) else None,
+        "vx_mae": error[:, 0].mean().item() if len(error) else None,
+        "vy_mae": error[:, 1].mean().item() if len(error) else None,
         "turn_frames": turning.sum().item(),
         "turn_vy_mae": error[turning, 1].mean().item() if turning.any() else None,
     }
