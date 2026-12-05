@@ -13,8 +13,11 @@ import cv2
 from torch.utils.data import DataLoader, Subset
 
 from dataloader import DEFAULT_DATA_DIR, CrazyflieILDataset
-from landing import position_log, recorded_landing
+from landing import DEFAULT_LANDING_DISTANCE_M, position_log, recorded_landing
 from policy import FlowMatchingPolicy, action_errors, replay_actions
+
+
+DEFAULT_NAVIGATION_SECONDS = 25
 
 
 def replay(args, policy):
@@ -192,7 +195,9 @@ def live(args, policy):
             motion = MotionCommander(scf)
             arming = getattr(scf.cf, "supervisor", scf.cf.platform)
             with position_log(scf.cf, args.land_after_m, CONTROL_RATE_HZ, args.frame_timeout) as distance:
-                input("Camera and estimator ready. Press Enter to take off. Ctrl-C lands during flight. ")
+                if distance is not None:
+                    print(f"Controlled landing after {args.land_after_m:g} m forward.")
+                input("Camera ready. Press Enter to take off. Ctrl-C lands during flight. ")
                 if distance is not None:
                     distance.wait_ready()
                 try:
@@ -210,7 +215,7 @@ def live(args, policy):
                         stop_predictions.set()
 
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     modes = parser.add_subparsers(dest="mode", required=True)
     offline = modes.add_parser("replay", help="Compare commands with the saved validation split")
@@ -219,28 +224,35 @@ def main():
     for mode in (offline, simulation, flight):
         mode.add_argument("--checkpoint", type=Path, required=True)
         mode.add_argument("--device", help="PyTorch device, e.g. cpu or cuda")
-        mode.add_argument("--land-after-m", type=float, metavar="METERS",
-                          help="Hand off to controlled landing at this forward displacement")
+        landing_options = mode.add_mutually_exclusive_group() if mode is offline else mode
+        landing_options.add_argument("--land-after-m", type=float, metavar="METERS",
+                                     help=f"Begin descent after this forward displacement "
+                                          f"(default {DEFAULT_LANDING_DISTANCE_M:g} m)")
+        if mode is offline:
+            landing_options.add_argument("--full-trial", dest="land_after_m", action="store_const", const=None,
+                                         help="Score all replay frames, including those after the landing threshold")
+        mode.set_defaults(land_after_m=DEFAULT_LANDING_DISTANCE_M)
     offline.add_argument("--data", type=Path, default=DEFAULT_DATA_DIR)
     offline.add_argument("--trial", type=int, nargs="+", help="Trial IDs (default: saved validation split)")
     offline.add_argument("--batch-size", type=int, default=64)
     offline.add_argument("--seed", type=int, help="Sampler seed (default: saved training seed)")
     offline.add_argument("--video", action="store_true", help="Write labeled pilot/policy MP4s")
     from simulation import LAYOUTS
-    simulation.set_defaults(land_after_m=2.5)
     simulation.add_argument("--layout", nargs="+", choices=LAYOUTS, default=list(LAYOUTS))
     simulation.add_argument("--episodes", type=int, default=3, help="Policy noise seeds per layout")
     simulation.add_argument("--seed", type=int, default=0)
-    simulation.add_argument("--seconds", type=float, default=25, help="Navigation time before landing")
+    simulation.add_argument("--seconds", type=float, default=DEFAULT_NAVIGATION_SECONDS,
+                            help=f"Navigation time limit in seconds (default {DEFAULT_NAVIGATION_SECONDS})")
     simulation.add_argument("--video", action="store_true", help="Record the first seed of each layout")
     simulation.add_argument("--results", type=Path, help="Save per-episode JSON results")
     source = flight.add_mutually_exclusive_group()
     source.add_argument("--camera", type=int, default=0)
     source.add_argument("--stream-url", help="Raw 640x480 multipart MJPEG receiver URL")
     flight.add_argument("--group", type=int, required=True, help="Crazyflie radio channel")
-    flight.add_argument("--seconds", type=float, default=15, help="Time limit after the takeoff hover")
+    flight.add_argument("--seconds", type=float, default=DEFAULT_NAVIGATION_SECONDS,
+                        help=f"Time limit after the takeoff hover (default {DEFAULT_NAVIGATION_SECONDS} seconds)")
     flight.add_argument("--frame-timeout", type=float, default=0.5, help="Maximum command age in seconds")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if args.land_after_m is not None and (not math.isfinite(args.land_after_m) or args.land_after_m <= 0):
         parser.error("--land-after-m must be a finite positive distance in meters")
     if args.mode == "live" and not all(math.isfinite(v) and v > 0 for v in (args.seconds, args.frame_timeout)):

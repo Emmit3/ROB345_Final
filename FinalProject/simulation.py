@@ -89,6 +89,7 @@ def episode(mujoco, model, renderer, policy, layout, seed, target, seconds, writ
     airframe = model.geom("airframe").id
     substeps = round(CONTROL_PERIOD / model.opt.timestep)
     descent_at = None
+    descent_forward_m = None
     reason = None
     hit = None
     outcome = None
@@ -100,6 +101,7 @@ def episode(mujoco, model, renderer, policy, layout, seed, target, seconds, writ
                 reason = "timeout"
             if reason:
                 descent_at = float(data.time)
+                descent_forward_m = round(float(data.qpos[0]) - goal.start_x, 4)
 
         if descent_at is None or writer is not None:
             frame = camera_frame(renderer, data)
@@ -128,7 +130,8 @@ def episode(mujoco, model, renderer, policy, layout, seed, target, seconds, writ
         write_frame(writer, camera_frame(renderer, data), layout, f"{outcome} {hit or ''}".strip(), data)
     return dict(layout=layout, seed=seed, outcome=outcome, contact=hit,
                 elapsed_s=round(float(data.time), 3), end_xyz_m=data.qpos.round(3).tolist(),
-                descent_at_s=None if descent_at is None else round(descent_at, 3), descent_reason=reason)
+                descent_at_s=None if descent_at is None else round(descent_at, 3),
+                descent_forward_m=descent_forward_m, descent_reason=reason)
 
 
 def run_simulation(args, policy):

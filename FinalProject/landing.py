@@ -1,9 +1,12 @@
-"""Forward displacement for the course landing rule, shared by replay and flight."""
+"""Forward displacement for the course landing rule, shared by replay, simulation and flight."""
 
 import math
 import time
 from contextlib import contextmanager
 from threading import Event, Lock
+
+
+DEFAULT_LANDING_DISTANCE_M = 3.05  # 305 cm forward from the starting hover
 
 
 class ForwardDistance:

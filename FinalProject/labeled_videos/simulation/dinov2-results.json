@@ -1,0 +1,192 @@
+{
+  "checkpoint": "checkpoints\\flow-dinov2\\best.pt",
+  "target_m": 2.5,
+  "timeout_s": 25,
+  "counts": {
+    "outside_goal": 10,
+    "collision": 1,
+    "in_goal": 1
+  },
+  "episodes": [
+    {
+      "layout": "open",
+      "seed": 0,
+      "outcome": "outside_goal",
+      "contact": null,
+      "elapsed_s": 21.01,
+      "end_xyz_m": [
+        2.523,
+        -0.503,
+        0.025
+      ],
+      "descent_at_s": 18.5,
+      "descent_forward_m": 2.505,
+      "descent_reason": "distance"
+    },
+    {
+      "layout": "open",
+      "seed": 1,
+      "outcome": "outside_goal",
+      "contact": null,
+      "elapsed_s": 20.06,
+      "end_xyz_m": [
+        2.516,
+        -0.587,
+        0.025
+      ],
+      "descent_at_s": 17.55,
+      "descent_forward_m": 2.5,
+      "descent_reason": "distance"
+    },
+    {
+      "layout": "open",
+      "seed": 2,
+      "outcome": "outside_goal",
+      "contact": null,
+      "elapsed_s": 20.21,
+      "end_xyz_m": [
+        2.515,
+        -0.553,
+        0.025
+      ],
+      "descent_at_s": 17.7,
+      "descent_forward_m": 2.5006,
+      "descent_reason": "distance"
+    },
+    {
+      "layout": "center",
+      "seed": 0,
+      "outcome": "outside_goal",
+      "contact": null,
+      "elapsed_s": 20.51,
+      "end_xyz_m": [
+        2.519,
+        -0.257,
+        0.025
+      ],
+      "descent_at_s": 18.0,
+      "descent_forward_m": 2.5004,
+      "descent_reason": "distance"
+    },
+    {
+      "layout": "center",
+      "seed": 1,
+      "outcome": "outside_goal",
+      "contact": null,
+      "elapsed_s": 20.01,
+      "end_xyz_m": [
+        2.518,
+        -0.679,
+        0.025
+      ],
+      "descent_at_s": 17.5,
+      "descent_forward_m": 2.5025,
+      "descent_reason": "distance"
+    },
+    {
+      "layout": "center",
+      "seed": 2,
+      "outcome": "outside_goal",
+      "contact": null,
+      "elapsed_s": 19.71,
+      "end_xyz_m": [
+        2.523,
+        -0.271,
+        0.025
+      ],
+      "descent_at_s": 17.2,
+      "descent_forward_m": 2.5036,
+      "descent_reason": "distance"
+    },
+    {
+      "layout": "slalom",
+      "seed": 0,
+      "outcome": "outside_goal",
+      "contact": null,
+      "elapsed_s": 20.71,
+      "end_xyz_m": [
+        2.523,
+        -0.878,
+        0.025
+      ],
+      "descent_at_s": 18.2,
+      "descent_forward_m": 2.5037,
+      "descent_reason": "distance"
+    },
+    {
+      "layout": "slalom",
+      "seed": 1,
+      "outcome": "outside_goal",
+      "contact": null,
+      "elapsed_s": 19.66,
+      "end_xyz_m": [
+        2.519,
+        -0.911,
+        0.025
+      ],
+      "descent_at_s": 17.15,
+      "descent_forward_m": 2.5027,
+      "descent_reason": "distance"
+    },
+    {
+      "layout": "slalom",
+      "seed": 2,
+      "outcome": "outside_goal",
+      "contact": null,
+      "elapsed_s": 19.76,
+      "end_xyz_m": [
+        2.525,
+        -0.867,
+        0.025
+      ],
+      "descent_at_s": 17.25,
+      "descent_forward_m": 2.506,
+      "descent_reason": "distance"
+    },
+    {
+      "layout": "mirrored",
+      "seed": 0,
+      "outcome": "outside_goal",
+      "contact": null,
+      "elapsed_s": 20.11,
+      "end_xyz_m": [
+        2.523,
+        0.26,
+        0.025
+      ],
+      "descent_at_s": 17.6,
+      "descent_forward_m": 2.5046,
+      "descent_reason": "distance"
+    },
+    {
+      "layout": "mirrored",
+      "seed": 1,
+      "outcome": "collision",
+      "contact": "pole_3",
+      "elapsed_s": 14.0,
+      "end_xyz_m": [
+        2.097,
+        0.03,
+        0.5
+      ],
+      "descent_at_s": null,
+      "descent_forward_m": null,
+      "descent_reason": null
+    },
+    {
+      "layout": "mirrored",
+      "seed": 2,
+      "outcome": "in_goal",
+      "contact": null,
+      "elapsed_s": 19.26,
+      "end_xyz_m": [
+        2.519,
+        0.226,
+        0.025
+      ],
+      "descent_at_s": 16.75,
+      "descent_forward_m": 2.503,
+      "descent_reason": "distance"
+    }
+  ]
+}
