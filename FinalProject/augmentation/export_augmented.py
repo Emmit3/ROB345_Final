@@ -32,7 +32,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from augment import ClipAugment, fit_to_size, pole_mask_hsv
+from augment import ClipAugment, _load_mask, fit_to_size
 
 CHUNK = 64   # frames held in memory at once
 
@@ -54,12 +54,6 @@ def _jsonable(o):
     if isinstance(o, np.ndarray):
         return o.tolist()
     return str(o)
-
-
-def _load_mask(src, name, raw):
-    mp = src / "masks" / (Path(name).stem + ".png")
-    m = cv2.imread(str(mp), cv2.IMREAD_GRAYSCALE) if mp.exists() else None
-    return m if m is not None else pole_mask_hsv(raw)      # slow fallback if masks aren't cached
 
 
 def export_one(job):

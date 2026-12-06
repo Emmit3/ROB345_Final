@@ -7,8 +7,8 @@ Trial layout:
     trial_XX/masks/frame_000000.png   <- created by `cache_masks` (pole = 255)
 
 Usage:
-    python augment.py masks   ../il_dataset/trial_*          # compute + cache pole masks
-    python augment.py preview ../il_dataset/trial_00 --n 12  # write original|augmented pairs to ./preview
+    python augment.py masks   data/trial_*          # compute + cache pole masks
+    python augment.py preview data/trial_00 --n 12  # write original|augmented pairs to ./preview
 
 Everything here keeps geometry unchanged, so action labels stay valid.
 """
@@ -23,13 +23,21 @@ import numpy as np
 # ----------------------------------------------------------------------------
 # 1. Pole masks (HSV threshold; swap in SAM 2 masks later by writing the same PNGs)
 # ----------------------------------------------------------------------------
-BLUE_LO = (95, 80, 40)     # OpenCV HSV: H 0-179, S 0-255, V 0-255. Tune on your frames!
-BLUE_HI = (130, 255, 255)
+# OpenCV HSV: H 0-179, S 0-255, V 0-255. Each color is a list of (lo, hi) ranges (a list lets a
+# color wrap around hue 0, like red). These are STARTING POINTS: tune them on your frames, and
+# add a new entry (e.g. "orange") if you ever use another pole color.
+# To tune: `python augment.py probe some_frame.jpg X Y` prints the HSV of the pixels at (X, Y).
+POLE_COLORS = {
+    "blue": [((95, 80, 40), (130, 255, 255))],
+    "pink": [((140, 60, 100), (179, 255, 255))],
+}
 
 
-def pole_mask_hsv(frame_bgr, lo=BLUE_LO, hi=BLUE_HI, min_area=30):
+def pole_mask_hsv(frame_bgr, color="blue", min_area=30):
     hsv = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2HSV)
-    m = cv2.inRange(hsv, np.array(lo), np.array(hi))
+    m = np.zeros(hsv.shape[:2], np.uint8)
+    for lo, hi in POLE_COLORS[color]:
+        m |= cv2.inRange(hsv, np.array(lo), np.array(hi))
     m = cv2.morphologyEx(m, cv2.MORPH_OPEN, np.ones((3, 3), np.uint8))
     m = cv2.morphologyEx(m, cv2.MORPH_CLOSE, np.ones((7, 7), np.uint8))
     n, labels, stats, _ = cv2.connectedComponentsWithStats(m)
@@ -40,31 +48,56 @@ def pole_mask_hsv(frame_bgr, lo=BLUE_LO, hi=BLUE_HI, min_area=30):
     return keep
 
 
-def cache_masks(trial_dir):
+def detect_pole_color(trial_dir, n=12):
+    """Pick the preset whose pixels cover the most area in n evenly spaced frames of the trial."""
+    files = sorted((Path(trial_dir) / "images").glob("*.jpg"))
+    pick = [files[i] for i in np.linspace(0, len(files) - 1, min(n, len(files))).astype(int)]
+    frames = [cv2.imread(str(p)) for p in pick]
+    scores = {c: float(np.mean([(pole_mask_hsv(f, c) > 0).mean() for f in frames])) for c in POLE_COLORS}
+    return max(scores, key=scores.get), scores
+
+
+def cache_masks(trial_dir, color="auto"):
+    """Write masks/<frame>.png (pole = 255) and masks/pole_color.txt. color: 'auto' or a POLE_COLORS key."""
     trial_dir = Path(trial_dir)
+    scores = None
+    if color == "auto":
+        color, scores = detect_pole_color(trial_dir)
     out = trial_dir / "masks"
     out.mkdir(exist_ok=True)
+    (out / "pole_color.txt").write_text(color)
     for p in sorted((trial_dir / "images").glob("*.jpg")):
         frame = cv2.imread(str(p))
-        cv2.imwrite(str(out / (p.stem + ".png")), pole_mask_hsv(frame))
+        cv2.imwrite(str(out / (p.stem + ".png")), pole_mask_hsv(frame, color))
+    note = "" if scores is None else "  (pixel fraction: " + ", ".join(f"{c} {v:.4f}" for c, v in scores.items()) + ")"
+    print(f"{trial_dir.name}: {color}{note}")
 
 
 # ----------------------------------------------------------------------------
 # 2. Individual augmentations
 # ----------------------------------------------------------------------------
 def sample_pole_color(rng):
-    """One color per sample, shared by all poles and all frames in the sample."""
+    """One color per sample, shared by all poles and all frames in the sample.
+    hue: 0-179. sat / val are the TARGET typical saturation / brightness (0-255) of the poles,
+    so the result looks the same whether the source poles were blue or pink."""
     if rng.random() < 0.25:  # neutral: black / gray / white
-        return dict(hue=0.0, sat=0.0, val=float(rng.choice([0.3, 0.8, 1.7])))
-    return dict(hue=float(rng.uniform(0, 179)), sat=float(rng.uniform(0.5, 1.2)), val=1.0)
+        return dict(hue=0.0, sat=0.0, val=float(rng.choice([40, 130, 235])))
+    return dict(hue=float(rng.uniform(0, 179)), sat=float(rng.uniform(110, 230)), val=float(rng.uniform(100, 230)))
 
 
 def recolor(frame_bgr, mask, hue, sat, val):
-    """Replace hue (and scale sat/val) inside the mask; shading in V is preserved."""
+    """Recolor the masked poles to (hue, typical saturation `sat`, typical brightness `val`).
+    Saturation and brightness are rescaled relative to the poles' CURRENT median, so shading and
+    highlights survive and a pale pink pole can become as vivid as a blue one."""
+    sel = mask > 127
+    if sel.sum() < 10:
+        return frame_bgr
     hsv = cv2.cvtColor(frame_bgr, cv2.COLOR_BGR2HSV).astype(np.float32)
+    med_s = max(float(np.median(hsv[..., 1][sel])), 20.0)
+    med_v = max(float(np.median(hsv[..., 2][sel])), 20.0)
     hsv[..., 0] = hue
-    hsv[..., 1] = np.clip(hsv[..., 1] * sat, 0, 255)
-    hsv[..., 2] = np.clip(hsv[..., 2] * val, 0, 255)
+    hsv[..., 1] = np.clip(hsv[..., 1] * np.clip(sat / med_s, 0.0, 6.0), 0, 255)
+    hsv[..., 2] = np.clip(hsv[..., 2] * np.clip(val / med_v, 0.1, 6.0), 0, 255)
     recolored = cv2.cvtColor(hsv.astype(np.uint8), cv2.COLOR_HSV2BGR).astype(np.float32)
     # blend in BGR (not HSV) so feathered edges don't pass through odd hues
     soft = cv2.GaussianBlur(mask.astype(np.float32) / 255.0, (5, 5), 0)[..., None]
@@ -210,9 +243,12 @@ def _vec(v):
 
 
 def _load_mask(trial_dir, image_path, frame):
+    trial_dir = Path(trial_dir)
     mp = trial_dir / "masks" / (Path(image_path).stem + ".png")
     m = cv2.imread(str(mp), cv2.IMREAD_GRAYSCALE) if mp.exists() else None
-    return m if m is not None else pole_mask_hsv(frame)   # slow fallback
+    if m is None:
+        raise FileNotFoundError(f"No cached pole mask at {mp}. Run: python augment.py masks {trial_dir}")
+    return m
 
 
 try:
@@ -280,9 +316,16 @@ def _preview(trial_dir, n, out_dir="preview"):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=["masks", "preview"])
+    ap.add_argument("cmd", choices=["masks", "preview", "probe"])
     ap.add_argument("trials", nargs="+")
     ap.add_argument("--n", type=int, default=12)
+    ap.add_argument("--color", default="auto", choices=["auto", *POLE_COLORS],
+                    help="pole color for `masks`; auto = pick per trial")
     a = ap.parse_args()
-    for t in a.trials:
-        cache_masks(t) if a.cmd == "masks" else _preview(t, a.n)
+    if a.cmd == "probe":          # python augment.py probe frame.jpg X Y
+        img, x, y = cv2.imread(a.trials[0]), int(a.trials[1]), int(a.trials[2])
+        patch = cv2.cvtColor(img[max(y - 3, 0):y + 4, max(x - 3, 0):x + 4], cv2.COLOR_BGR2HSV).reshape(-1, 3)
+        print("HSV median", np.median(patch, 0).astype(int), "min", patch.min(0), "max", patch.max(0))
+    else:
+        for t in a.trials:
+            cache_masks(t, a.color) if a.cmd == "masks" else _preview(t, a.n)
