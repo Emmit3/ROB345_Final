@@ -287,7 +287,10 @@ try:
             if self.augment and rng.random() >= self.p_clean:
                 masks = [fit_to_size(_load_mask(d, log[j]["image_path"], f), **self.fit_kw)
                          for j, f in zip(idxs, raw)]   # masks were cached at the raw size
-                frames, _ = self.aug(frames, masks, rng)
+                # Position of each frame within the WHOLE trial (0..1), so lighting and roll
+                # drift slowly across the trial instead of cycling inside a short history window.
+                times = [j / max(len(log) - 1, 1) for j in idxs]
+                frames, _ = self.aug(frames, masks, rng, times=times)
             x = np.stack([cv2.cvtColor(f, cv2.COLOR_BGR2RGB) for f in frames])  # (T,H,W,3)
             x = torch.from_numpy(x).permute(0, 3, 1, 2).float() / 255.0
             return dict(
