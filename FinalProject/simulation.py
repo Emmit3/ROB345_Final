@@ -20,17 +20,27 @@ LAYOUTS = {
     "slalom": ((0.85, .10), (1.55, -.12), (2.15, .10)),
     "mirrored": ((0.85, -.10), (1.55, .12), (2.15, -.10)),
 }
+APPEARANCES = ("nominal", "pink-poles", "dim-room")
 CONTROL_PERIOD = .05
 GOAL_HALF_WIDTH = .25
 
 
-def make_course(mujoco, layout, target):
+def make_course(mujoco, layout, target, appearance="nominal"):
     xml = ElementTree.parse(Path(__file__).with_name("simulation_room.xml"))
     world = xml.find("worldbody")
     world.find("body[@name='goal']").set("pos", f"{target} 0 0")
+    pole_color = ".92 .34 .51 1" if appearance == "pink-poles" else ".08 .20 .82 1"
+    if appearance == "dim-room":
+        headlight = xml.find("visual/headlight")
+        headlight.set("ambient", ".26 .26 .26")
+        headlight.set("diffuse", ".3 .3 .3")
+        light = world.find("light")
+        light.set("ambient", ".05 .05 .05")
+        light.set("diffuse", ".32 .32 .32")
+        light.set("specular", "0 0 0")
     for i, (x, y) in enumerate(LAYOUTS[layout], start=1):
         ElementTree.SubElement(world, "geom", name=f"pole_{i}", type="cylinder",
-                               pos=f"{x} {y} .75", size=".06 .75", rgba=".08 .20 .82 1")
+                               pos=f"{x} {y} .75", size=".06 .75", rgba=pole_color)
     return mujoco.MjModel.from_xml_string(ElementTree.tostring(xml.getroot(), encoding="unicode"))
 
 
@@ -142,22 +152,24 @@ def run_simulation(args, policy):
 
     rows = []
     for layout in args.layout:
-        model = make_course(mujoco, layout, args.land_after_m)
+        model = make_course(mujoco, layout, args.land_after_m, args.appearance)
         with mujoco.Renderer(model, height=480, width=640) as renderer:
             for i in range(args.episodes):
                 seed = args.seed + i
                 recording = nullcontext()
                 if args.video and i == 0:
-                    folder = Path(__file__).resolve().parent / "labeled_videos" / "simulation"
+                    folder = args.video_dir or Path(__file__).resolve().parent / "labeled_videos" / "simulation"
                     run = args.checkpoint.resolve().parent.name
-                    path = folder / f"{run}-{args.checkpoint.stem}-{layout}-seed{seed}-{args.land_after_m:g}m.mp4"
+                    appearance = "" if args.appearance == "nominal" else f"-{args.appearance}"
+                    path = folder / f"{run}-{args.checkpoint.stem}-{layout}{appearance}-seed{seed}-{args.land_after_m:g}m.mp4"
                     recording = record_video(path)
                 with recording as writer:
                     row = episode(mujoco, model, renderer, policy, layout, seed,
                                   args.land_after_m, args.seconds, writer)
                 rows.append(row)
                 print(f"{layout} seed {seed}: {row['outcome']} at {row['elapsed_s']} s", flush=True)
-    report = dict(checkpoint=str(args.checkpoint), target_m=args.land_after_m, timeout_s=args.seconds,
+    report = dict(checkpoint=str(args.checkpoint), appearance=args.appearance,
+                  target_m=args.land_after_m, timeout_s=args.seconds,
                   counts=dict(Counter(row["outcome"] for row in rows)), episodes=rows)
     if args.results is not None:
         args.results.parent.mkdir(parents=True, exist_ok=True)

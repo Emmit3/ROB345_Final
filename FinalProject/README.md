@@ -27,6 +27,7 @@ Run the commands below from this repository's `FinalProject/` directory.
 | `train.py`, `policy.py`, `player.py` | Train a checkpoint, load it for inference, and replay or fly it |
 | `simulation.py`, `simulation_room.xml` | Run the player in a rendered indoor pole course and score collisions and landings |
 | `landing.py` | Measure forward displacement and hand off to the scripted descent |
+| `real_eval.py`, `flight_log.py` | Draw decision vectors over real trajectories and record the live camera, commands and estimator telemetry |
 
 ## 0. Setup
 
@@ -144,7 +145,7 @@ trial_XX/
 - **state:** `x, y, z, vx, vy, vz, roll, pitch, yaw`, from the Flow deck and the drone's estimator.
 - **action:** the command you were sending, `[vx, vy, vz, yaw_rate]` in m/s and deg/s.
 
-This checkout includes 68 raw trials. IDs 01–38 contain the staff demonstrations and IDs 39–68 contain the team's recordings. A trial's folder name is its ID in this dataset. For an additional flight, copy its `images/`, `data_log.json`, and `metadata.json` into the next unused `il_dataset/trial_XX/` folder. The staff archive is also available on the [course Drive](https://drive.google.com/file/d/1hgEG0j39_dQzKIepr9XRy3im8qH9uI3t/view?usp=drive_link).
+The dataset contains 25,613 camera frames from 80 real flights. The original staff import contains trials 01–38. The team collected trials 39–80, including the 12 flights added in commit `061d0e43`. A trial's folder name is its ID across collection sessions. For an additional flight, copy its `images/`, `data_log.json`, and `metadata.json` into the next unused `il_dataset/trial_XX/` folder. [Course staff archive](https://drive.google.com/file/d/1hgEG0j39_dQzKIepr9XRy3im8qH9uI3t/view?usp=drive_link)
 
 ```text
 il_dataset/trial_39/images/                      training frames
@@ -168,7 +169,7 @@ python player.py replay --checkpoint runs/course/best.pt --full-trial
 python player.py replay --checkpoint runs/course/best.pt --trial 41 --video
 ```
 
-The first command creates a new run directory. With the default seed, the loader splits 54 whole trials into training and 14 into validation. Reproduce another split with `--train-trials` and `--val-trials`. Replay defaults to the validation IDs saved in the checkpoint. Trial 41 is held out under the default split.
+The first command creates a new run directory. With 80 flights the default split uses 64 whole flights for training and 16 for validation. Supply `--split` to use named training, validation and final test cohorts, or specify `--train-trials` and `--val-trials`. Replay defaults to the validation IDs saved in the checkpoint.
 
 The CNN encodes one normalized camera image. The action network learns the direction from Gaussian noise to a demonstrated sequence of forward and lateral commands. Training scales these commands by the largest absolute planar speed in the training split. A horizontal flip mirrors the entire sequence. The default horizon is one command. For a four-command plan, train with `--horizon 4`. Windows end at trial boundaries, trimmed idle periods and recording gaps longer than two nominal frame periods.
 
@@ -187,7 +188,54 @@ The player selects the encoder from the checkpoint. A DINOv2 checkpoint stores t
 
 Each epoch samples plans on the validation images and scores the first command, which is the command the player uses. `metrics.jsonl` records average absolute errors for forward and lateral velocity and lateral error on turning frames, all in m/s. `best.pt` is selected by mean planar error. It contains the weights, model dimensions, horizon, Euler steps, image settings, action scale and bounds, command order, and trial split.
 
-With `--video`, replay writes one MP4 per selected trial in `labeled_videos/<dataset>/<trial>/`. Two captions give the recorded and predicted velocities at each evaluated frame.
+With `--video`, replay writes one vector overview per selected flight in `labeled_videos/<dataset>/<trial>/`. Supply `--eval-out` to keep the videos, frame-by-frame decisions and aggregate scores together.
+
+### Review the trained policy on real flights
+
+The DINOv2 flow-matching run in `checkpoints/flow-real80/` trained for six epochs on 64 flights. Eight validation flights selected epoch 3 with a mean planar command error of 0.0559 m/s. Eight different flights supplied the final test. Each split includes staff recordings, the team's initial batch and its newest batch. [Trial IDs](checkpoints/flow-real80/split.json) · [Training metrics](checkpoints/flow-real80/metrics.jsonl)
+
+Open an existing overview or generate another one from the saved checkpoint.
+
+```sh
+python player.py review labeled_videos/real_eval/flow-real80-test/trial_13 --frame 19
+python player.py replay --checkpoint checkpoints/flow-real80/best.pt --test-split --video --eval-out labeled_videos/real_eval/my-test-review
+```
+
+The native reviewer starts paused. Use **A/D** or the arrow keys to step one frame, **Space** to play or pause, the **Frame** slider to scrub, and **Q** to close. It uses the timestamps in the adjacent decision log for playback.
+
+Each video pairs the real camera image with the pilot's measured path. The bright trail ends at the current timestep. Teal shows the policy proposal, orange shows the pilot's command, and purple shows measured motion. The compass points forward at the top and left on the left. Arrow length gives speed on a shared scale. The map shows those same velocities at the drone's position, scaled to one second. The heading gap is the angle between the arrows and is omitted for speeds below 0.01 m/s.
+
+The collector records global estimator velocities and yaw. The player rotates measured velocity into the horizontal body frame used by the flight commands. It records those components, both heading gaps, positions, original timestamps and frame indices in `decisions.jsonl`. Video playback uses the mean recording cadence. [Bitcraze estimator variables](https://www.bitcraze.io/documentation/repository/crazyflie-firmware/master/api/logs/) · [Crazyflie coordinate system](https://www.bitcraze.io/documentation/system/platform/cf2-coordinate-system/) · [Hover setpoint frame](https://www.bitcraze.io/documentation/repository/crazyflie-lib-python/master/api/cflib/crazyflie/commander/)
+
+The policy proposes a command on every recorded frame before the first 3.05 m crossing. The imitation score uses the eligible training-style windows, which trim leading and trailing pilot idle frames. After the crossing, the video continues with the real pilot footage and marks the handoff. The pilot determined the motion and subsequent camera views during these recordings.
+
+| Held-out result | DINOv2 flow policy | Constant 0.2 m/s forward |
+| --- | ---: | ---: |
+| Mean absolute error across forward and lateral commands, 2,413 frames | 0.0770 m/s | 0.0570 m/s |
+| Lateral error on 984 pilot turning frames | 0.1726 m/s | 0.2000 m/s |
+
+Trial 13 reaches the distance threshold at frame 345. Trial 75 comes from the most recent data commit and finishes below the threshold. [Trial 13 overview](labeled_videos/real_eval/flow-real80-test/trial_13/decisions.mp4) · [Trial 75 overview](labeled_videos/real_eval/flow-real80-test/trial_75/decisions.mp4) · [All eight results](labeled_videos/real_eval/flow-real80-test/summary.json)
+
+### Pause and resume training
+
+During training, press Ctrl+C once in the training terminal. You can also request a pause from a second terminal in `FinalProject/`.
+
+```sh
+python train.py --pause runs/flow-real80-resumable
+```
+
+The trainer finishes the current epoch, saves the weights and AdamW optimizer state in `latest.pt`, then exits. The pause command creates a `PAUSE` file in the run directory, which the trainer consumes at the epoch boundary. To schedule a pause when launching or resuming, add `--pause-after 3` for epoch 3. Every completed epoch prints its duration and an estimate of the remaining time.
+
+Resume with `python train.py --resume runs/flow-real80-resumable`. The run restores its split, weights, optimizer and completed epoch count. Set `--epochs` to change the total number of epochs. To start a fresh run using the same data split, run `python train.py --split checkpoints/flow-real80/split.json --encoder dinov2 --epochs 6 --workers 2 --out runs/new-real80`.
+
+### Train with the pole masks
+
+```sh
+python train.py --split checkpoints/flow-real80/split.json --encoder dinov2 --epochs 6 --workers 2 --mask-augment 0.7 --out runs/flow-real80-maskaug
+python player.py replay --checkpoint runs/flow-real80-maskaug/best.pt --test-split --full-trial
+```
+
+`--mask-augment 0.7` uses the cached SAM masks and camera effects on 70% of training observations in place of the default affine transform and color jitter. It keeps the other observations at their recorded appearance. Either kind of training observation can be mirrored with its steering labels. Validation and test use the original recordings. Resume restores the saved augmentation probability.
 
 Test a distance-triggered landing on a recorded flight using the included checkpoint.
 
@@ -202,15 +250,18 @@ Replay, simulation and live flight start landing after **305 cm (3.05 m)** of fo
 ```sh
 python player.py sim --checkpoint checkpoints/flow-setup/best.pt --episodes 3 --results runs/simulation/cnn-3.05m.json
 python player.py sim --checkpoint checkpoints/flow-setup/best.pt --layout center --episodes 1 --video
+python player.py sim --checkpoint runs/flow-real80-maskaug/best.pt --layout center slalom mirrored --appearance pink-poles --episodes 2 --results runs/simulation/maskaug-pink.json --video --video-dir runs/simulation/videos
 ```
 
 MuJoCo starts the drone in a 0.5 m hover. At 20 Hz, the player reads the simulated forward camera and sends the first command in the sampled plan. The next camera view depends on that motion. The course provides an open lane, a center pole and two mirrored slaloms. Each seed changes the policy's sampled noise. Use `--layout` to select courses and `--seed` to set the first seed.
 
-At the requested forward displacement the player commands zero horizontal speed and descends at 0.2 m/s. A successful episode requires floor contact inside the 0.5 m square goal. The report records the reason, time and forward distance at the start of descent, along with the final position and outcome. With `--video`, the first episode per layout goes in `labeled_videos/simulation/`. The model uses fixed attitude and velocity tracking in a synthetic room. Camera appearance and flight dynamics have not been calibrated against the physical course.
+Use `--appearance pink-poles` or `--appearance dim-room` to test a color or lighting change while keeping the course geometry and control settings fixed. Pair the same layouts, appearance and seeds when comparing checkpoints.
+
+At the requested forward displacement the player commands zero horizontal speed and descends at 0.2 m/s. A successful episode requires floor contact inside the 0.5 m square goal. The report records the reason, time and forward distance at the start of descent, along with the final position and outcome. With `--video`, the first episode per layout goes in `labeled_videos/simulation/` by default. Use `--video-dir` to save the clips alongside a benchmark report. The model uses fixed attitude and velocity tracking in a synthetic room. Camera appearance and flight dynamics have not been calibrated against the physical course.
 
 ### Results on the included checkpoints
 
-Both models used the same 54 training trials and 14 held-out trials. Command errors below use all 3,709 held-out frames, including 1,473 turning frames. Simulation uses the default 3.05 m landing distance and seeds 0–2 per layout. Each course column counts touchdowns inside the goal.
+The earlier `flow-setup` and `flow-dinov2` checkpoints used the same 54 training trials and 14 held-out trials from the first 68 flights. Command errors below use all 3,709 held-out frames, including 1,473 turning frames. Simulation uses the default 3.05 m landing distance and seeds 0–2 per layout. Each course column counts touchdowns inside the goal.
 
 | Encoder | Mean planar error (m/s) | Lateral error on turns (m/s) | Open | Center pole | Slalom | Mirrored | Total in goal |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -233,6 +284,18 @@ python player.py replay --checkpoint checkpoints/flow-dinov2/best.pt --trial 4
 ```
 
 ## 6. Fly a checkpoint
+
+For a physical closed-loop evaluation, supply the drone's radio channel, the receiver index and a new recording directory. In PowerShell, replace the values of `$channel` and `$camera` with the ones verified for your drone.
+
+```powershell
+$channel = Read-Host "Drone radio channel"
+$camera = Read-Host "Receiver camera index"
+python player.py live --checkpoint checkpoints/flow-real80/best.pt --group $channel --camera $camera --eval-out labeled_videos/real_eval/flight-01
+```
+
+After the operator confirms takeoff, the player anchors the distance rule at the stabilized hover. Each steering command comes from a newly read camera frame following the previous dispatch. The drone's motion changes its next observation. At 3.05 m forward the player stops horizontal steering and starts the controlled descent. The 25-second navigation limit and stale-camera and estimator checks also end navigation.
+
+The run records the camera image behind each command accepted by the motion commander. It pairs that image with the most recent estimator sample received by its host capture time. After landing, `decisions.mp4` shows sent-command and measured-motion vectors. `decisions.jsonl` contains command and timing data, `telemetry.jsonl` continues through descent, and `events.jsonl` records the handoff, landing and disarm calls. The logs distinguish an issued command from its measured physical response.
 
 ```sh
 python player.py live --checkpoint runs/course/best.pt --group 1 --camera 0

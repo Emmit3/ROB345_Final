@@ -16,10 +16,12 @@ import torch
 from analyze_il_data import labeled_video_dir
 from dataloader import ACTION_KEYS, STATE_KEYS, CrazyflieILDataset
 from flow_matching import flow_loss, sample_actions
+from flight_log import FlightLog
 from landing import DEFAULT_LANDING_DISTANCE_M, ForwardDistance, LiveDistance, recorded_landing
 from model import FlowActionModel
 from player import DEFAULT_NAVIGATION_SECONDS, armed_flight, drive, main, replay
 from policy import FlowMatchingPolicy
+from real_eval import add_motion, heading_gap
 
 
 class PolicyTests(unittest.TestCase):
@@ -50,6 +52,28 @@ class PolicyTests(unittest.TestCase):
         expected = torch.tensor([[.2, -.2, 0, 0], [.2, .2, 0, 0], [.2, 0, 0, 0]])
         torch.testing.assert_close(sample["action_sequence"], expected)
         torch.testing.assert_close(sample["action"], expected[0])
+
+    def test_pole_mask_uses_the_image_crop_and_preserves_mirrored_labels(self):
+        trial = self.data / "trial_01"
+        (trial / "masks").mkdir()
+        mask = np.zeros((400, 640), dtype=np.uint8)
+        mask[30:, :200] = 255
+        self.assertTrue(cv2.imwrite(str(trial / "masks/frame.png"), mask))
+        dataset = CrazyflieILDataset(self.data, augment=True, image_size=(37, 64),
+                                     mask_augment=1, action_horizon=3, verbose=False)
+
+        def recolor(frames, masks, rng):
+            np.testing.assert_array_equal(masks[0][:, :20], 255)
+            np.testing.assert_array_equal(masks[0][:, 20:], 0)
+            self.assertEqual(frames[0].shape[:2], masks[0].shape)
+            frames[0][masks[0] > 0] = (0, 255, 0)
+            return frames, {}
+
+        with patch.object(dataset, "clip_augment", side_effect=recolor), patch("dataloader.random.random", return_value=0):
+            sample = dataset[0]
+        self.assertGreater(sample["observation"][1, 0, -1], 2)
+        self.assertLess(sample["observation"][1, 0, 0], 0)
+        torch.testing.assert_close(sample["action_sequence"][:, 1], torch.tensor([-.2, .2, 0]))
 
     def test_reloaded_policy_matches_raw_camera_and_recorded_crop(self):
         dataset = CrazyflieILDataset(self.data, verbose=False)
@@ -101,6 +125,142 @@ class PolicyTests(unittest.TestCase):
             with armed_flight(platform, motion, .5, .2):
                 drive(motion, updates, duration=1, rate=20, max_age=.5)
         motion.start_linear_motion.assert_not_called()
+        motion.land.assert_called_once()
+        self.assertEqual(platform.send_arming_request.call_args_list, [call(True), call(False)])
+
+    def test_direction_angles_share_the_drones_heading(self):
+        row = dict(policy_action=[.2, 0, 0, 0], pilot_action=[0, .2, 0, 0])
+        add_motion(row, (0, .2), 90)  # World +y is forward for this heading.
+        np.testing.assert_allclose(row["measured_body_velocity_mps"], [.2, 0], atol=1e-8)
+        self.assertAlmostEqual(row["policy_to_motion_deg"], 0)
+        self.assertEqual(row["policy_to_pilot_deg"], 90)
+        self.assertEqual(heading_gap([-.2, 0], [.2, 0]), 180)
+        self.assertIsNone(heading_gap([.0001, 0], [.2, 0]))
+        add_motion(row, (float("nan"), 0), 0)
+        self.assertIsNone(row["measured_body_velocity_mps"])
+        self.assertIsNone(row["policy_to_motion_deg"])
+
+    def test_review_covers_idle_frames_and_stops_proposals_at_handoff(self):
+        path = self.data / "trial_01/data_log.json"
+        log = json.loads(path.read_text())
+        for i, entry in enumerate(log):
+            entry["state"].update(x=.5 if i == 3 else 0, vx=0, vy=.2, yaw=90)
+        path.write_text(json.dumps(log))
+        checkpoint = self.root / "fixture.pt"
+        checkpoint.touch()
+        dataset = CrazyflieILDataset(self.data, verbose=False)
+        policy = FlowMatchingPolicy(FlowActionModel(), dataset.get_stats(), val_trials=[1],
+                                    action_scale=.2, action_low=[0, -.2], action_high=[.2, .2], sampling_steps=1)
+        args = Namespace(data=self.data, trial=[1], seed=0, batch_size=4, land_after_m=.5,
+                         video=True, checkpoint=checkpoint, eval_out=self.root / "review")
+        with redirect_stdout(StringIO()):
+            metrics = replay(args, policy)
+        self.assertEqual(metrics["frames"], 2)
+        directory = args.eval_out / "trial_01"
+        rows = [json.loads(s) for s in (directory / "decisions.jsonl").read_text().splitlines()]
+        self.assertEqual([r["frame_index"] for r in rows], list(range(8)))
+        self.assertFalse(rows[0]["scored"])
+        self.assertTrue(all(r["policy_action"] is not None for r in rows[:3]))
+        self.assertTrue(all(r["phase"] == "after_handoff" and r["policy_action"] is None for r in rows[3:]))
+        np.testing.assert_allclose(rows[0]["measured_body_velocity_mps"], [.2, 0], atol=1e-8)
+        video = cv2.VideoCapture(str(directory / "decisions.mp4"))
+        try:
+            self.assertEqual(int(video.get(cv2.CAP_PROP_FRAME_COUNT)), len(rows))
+            self.assertTrue(video.read()[0])
+        finally:
+            video.release()
+        slider = [1]
+        def set_frame(_, window, index):
+            slider[0] = index
+        display = Mock()
+        step = Mock(side_effect=set_frame)
+        with patch.multiple("real_eval.cv2", namedWindow=Mock(), resizeWindow=Mock(), createTrackbar=Mock(),
+                            getTrackbarPos=lambda *_: slider[0], setTrackbarPos=step, imshow=display,
+                            waitKeyEx=Mock(side_effect=[ord("d"), ord("d"), ord("a"), ord("q")]),
+                            getWindowProperty=Mock(return_value=1), destroyWindow=Mock()), \
+                patch("player.FlowMatchingPolicy.from_checkpoint") as load_checkpoint:
+            main(["review", str(directory), "--frame", "1"])
+        self.assertEqual([op.args[-1] for op in step.call_args_list], [2, 3, 2])
+        self.assertEqual(display.call_count, 4)
+        load_checkpoint.assert_not_called()
+
+    def test_pause_and_resume_keep_the_split_and_finished_epochs(self):
+        from train import main as train_main, train_epoch
+        run = self.root / "run"
+        reference = self.root / "uninterrupted"
+        split = self.root / "split.json"
+        split.write_text(json.dumps(dict(train_trials=[1], val_trials=[2], test_trials=[])))
+        options = ["--data", str(self.data), "--split", str(split), "--device", "cpu", "--batch-size", "8"]
+
+        def request_during_epoch(*args):
+            with patch("train.default_device", side_effect=AssertionError("Pausing does not need a device")):
+                train_main(["--pause", str(run)])
+                train_main(["--pause", str(run)])
+            self.assertTrue((run / "PAUSE").is_file())
+            return train_epoch(*args)
+
+        with redirect_stdout(StringIO()):
+            with patch("train.train_epoch", side_effect=request_during_epoch) as epoch:
+                train_main([*options, "--out", str(run), "--epochs", "3"])
+                epoch.assert_called_once()
+            self.assertFalse((run / "PAUSE").exists())
+            train_main(["--resume", str(run), "--pause-after", "2", "--device", "cpu"])
+            train_main([*options, "--out", str(reference), "--epochs", "2"])
+        state = torch.load(run / "latest.pt", weights_only=True)
+        expected = torch.load(reference / "latest.pt", weights_only=True)
+        self.assertEqual([m["epoch"] for m in state["history"]], [1, 2])
+        self.assertEqual(state["current"]["train_trials"], [1])
+        self.assertEqual(state["best"]["epoch"], expected["best"]["epoch"])
+        torch.testing.assert_close(state["current"]["model"], expected["current"]["model"], rtol=0, atol=0)
+        torch.testing.assert_close(state["optimizer"]["state"], expected["optimizer"]["state"], rtol=0, atol=0)
+
+    def test_live_log_pairs_only_sent_frame_with_prior_estimator_sample(self):
+        checkpoint = self.root / "fixture.pt"
+        checkpoint.touch()
+        directory = self.root / "flight"
+        motion, platform, updates = Mock(), Mock(), Mock()
+        distance = LiveDistance(3.05, max_age=1)
+        image = np.full((480, 640, 3), 135, np.uint8)
+        ok, jpeg = cv2.imencode(".jpg", image)
+        self.assertTrue(ok)
+        positions = iter([.1, 3.06])
+        with FlightLog(directory, checkpoint, 3.05, 110) as recording:
+            distance.update(0)
+            recording.pose(time.perf_counter() - .01, 100, (0, 0, .5), (0, 0), 90)
+            recording.begin(distance.begin())
+
+            def packet(timeout):
+                x = next(positions)
+                distance.update(x)
+                captured = time.perf_counter()
+                recording.pose(captured - .00001, 101, (x, 0, .5), (0, .2), 90)
+                recording.pose(captured + .02, 102, (x, .8, .5), (.2, 0), 90)
+                return captured, (.2, 0, 0, 0), jpeg.tobytes()
+
+            updates.get.side_effect = packet
+            with patch("player.time.sleep"), armed_flight(platform, motion, .5, .2, recording.event):
+                crossing = drive(motion, updates, 2, 20, 1, distance, recording, clock=time.perf_counter)
+                recording.event("navigation_end", reason="distance", forward_m=crossing)
+        motion.start_linear_motion.assert_called_once_with(.2, 0, 0, 0)
+        motion.land.assert_called_once()
+        rows = [json.loads(s) for s in (directory / "decisions.jsonl").read_text().splitlines()]
+        self.assertEqual(len(rows), 1)
+        row = rows[0]
+        self.assertEqual(row["position_m"], [.1, 0, .5])
+        self.assertAlmostEqual(row["policy_to_motion_deg"], 0)
+        self.assertGreaterEqual(row["pose_age_s"], 0)
+        np.testing.assert_array_equal(cv2.imread(str(directory / row["image_path"])), image)
+        summary = json.loads((directory / "summary.json").read_text())
+        self.assertEqual(summary["navigation_end"]["reason"], "distance")
+        self.assertTrue(summary["landing_call_returned"] and summary["disarm_request_returned"])
+
+    def test_recorder_failure_still_lands_and_disarms(self):
+        motion, platform, updates, recording = Mock(), Mock(), Mock(), Mock()
+        updates.get.side_effect = lambda timeout: (time.monotonic(), (.2, 0, 0, 0), b"frame")
+        recording.sent.side_effect = OSError("disk failure")
+        with patch("player.time.sleep"), self.assertRaisesRegex(OSError, "disk failure"):
+            with armed_flight(platform, motion, .5, .2):
+                drive(motion, updates, 2, 20, 1, evaluation=recording)
         motion.land.assert_called_once()
         self.assertEqual(platform.send_arming_request.call_args_list, [call(True), call(False)])
 

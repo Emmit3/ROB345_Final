@@ -42,6 +42,8 @@ from torch.utils.data import Dataset, DataLoader
 import torchvision.transforms as transforms
 from typing import List, Dict, Tuple, Optional
 
+from augmentation.augment import ClipAugment, _load_mask
+
 DEFAULT_DATA_DIR = Path(__file__).resolve().parent / 'il_dataset'
 IMAGE_SIZE = (144, 256)        # (H, W) fed to the network; keeps the 370x640 aspect ratio
 IMAGENET_MEAN = [0.485, 0.456, 0.406]
@@ -115,6 +117,18 @@ def _action_key(action) -> Tuple[float, ...]:
     return tuple(round(float(a), 3) for a in action)
 
 
+def _recorded_bgr(trial, entry):
+    path = trial['trial_dir'] / entry['image_path']
+    image = cv2.imread(str(path))
+    if image is None:
+        raise ValueError(f"Failed to load image: {path}")
+    return image
+
+
+def recorded_rgb(trial, entry):
+    return cv2.cvtColor(_recorded_bgr(trial, entry)[trial['extra_crop']:], cv2.COLOR_BGR2RGB)
+
+
 def build_action_set(actions) -> List[Tuple[float, ...]]:
     """Sorted list of the distinct actions, closed under mirroring (so a
     flipped sample's label is always in the set)."""
@@ -153,6 +167,7 @@ class CrazyflieILDataset(Dataset):
         action_set: Optional[List[List[float]]] = None,
         verbose: bool = True,
         action_horizon: Optional[int] = None,
+        mask_augment: float = 0.0,
     ):
         """
         Args:
@@ -175,12 +190,18 @@ class CrazyflieILDataset(Dataset):
                    action that only appears in validation still has a class.
             action_horizon: Also return action_sequence [horizon, 4], starting at
                    the observed image. Complete windows stay inside a single trial.
+            mask_augment: Probability of applying masked pole and camera augmentation
+                   in place of the standard affine and color jitter, for training.
         """
         self.data_dir = Path(data_dir)
         self.image_size = tuple(image_size)
         self.normalize_states = normalize_states
         self.normalize_actions = normalize_actions
         self.augment = augment
+        if not 0 <= mask_augment <= 1 or (mask_augment and not augment):
+            raise ValueError("mask_augment must be in [0, 1] and requires augment=True")
+        self.mask_augment = mask_augment
+        self.clip_augment = ClipAugment(light_drift=False) if mask_augment else None
         self.trim_idle = trim_idle
         if action_horizon is not None and action_horizon < 1:
             raise ValueError("action_horizon must be at least one")
@@ -213,7 +234,7 @@ class CrazyflieILDataset(Dataset):
                 raise ValueError(f"trial {self.trials[t]['trial_number']}: action {a} is not in the "
                                  f"training action set {self.action_set}")
 
-        self.transform = _image_transform(self.image_size, augment)
+        self.transform = _image_transform(self.image_size, augment and not mask_augment)
         if action_horizon is not None and action_horizon > 1:
             self.samples = [(t, i) for t, trial in enumerate(self.trials)
                             for i in action_window_starts(trial, action_horizon)]
@@ -317,16 +338,28 @@ class CrazyflieILDataset(Dataset):
     def __len__(self) -> int:
         return len(self.samples)
 
+    def _masked_rgb(self, trial, entry):
+        image = _recorded_bgr(trial, entry)
+        mask = _load_mask(trial['trial_dir'], entry['image_path'], image)
+        if mask.shape != image.shape[:2]:
+            raise ValueError(f"Pole mask and image sizes differ for {trial['trial_dir'] / entry['image_path']}")
+        crop = trial['extra_crop']
+        height, width = self.image_size
+        image = cv2.resize(image[crop:], (width, height), interpolation=cv2.INTER_AREA)
+        mask = cv2.resize(mask[crop:], (width, height), interpolation=cv2.INTER_NEAREST)
+        rng = np.random.default_rng(np.random.randint(0, 2**32, dtype=np.uint32))
+        [image], _ = self.clip_augment([image], [mask], rng)
+        return cv2.cvtColor(image, cv2.COLOR_BGR2RGB)
+
     def __getitem__(self, idx: int) -> Dict[str, torch.Tensor]:
         t, i = self.samples[idx]
         trial = self.trials[t]
         entry = trial['data_log'][i]
 
-        image_path = trial['trial_dir'] / entry['image_path']
-        image = cv2.imread(str(image_path))
-        if image is None:
-            raise ValueError(f"Failed to load image: {image_path}")
-        image = cv2.cvtColor(image[trial['extra_crop']:], cv2.COLOR_BGR2RGB)
+        if self.mask_augment and random.random() < self.mask_augment:
+            image = self._masked_rgb(trial, entry)
+        else:
+            image = recorded_rgb(trial, entry)
 
         state = np.array([entry['state'][k] for k in STATE_KEYS], dtype=np.float32)
         window = trial['data_log'][i:i + (self.action_horizon or 1)]
@@ -382,6 +415,8 @@ def create_dataloaders(
     trim_idle: bool = True,
     crop_top: Optional[int] = None,
     action_horizon: Optional[int] = None,
+    persistent_workers: bool = True,
+    mask_augment: float = 0.0,
 ) -> Tuple[DataLoader, DataLoader]:
     """
     Train (augmented) and validation dataloaders. With no trial lists given,
@@ -407,13 +442,14 @@ def create_dataloaders(
                    for trials in (train_trials, val_trials)]
     action_set = build_action_set(np.concatenate(all_actions))
     train_dataset = CrazyflieILDataset(trial_numbers=train_trials, augment=True,
-                                       action_set=action_set, action_horizon=action_horizon, **common)
+                                       action_set=action_set, action_horizon=action_horizon,
+                                       mask_augment=mask_augment, **common)
     val_dataset = CrazyflieILDataset(trial_numbers=val_trials, augment=False,
                                      stats=train_dataset.get_stats(), action_horizon=action_horizon, **common)
 
     loader_kw = dict(batch_size=batch_size, num_workers=num_workers,
                      pin_memory=torch.cuda.is_available(),  # only useful (and warning-free) on CUDA
-                     persistent_workers=num_workers > 0)
+                     persistent_workers=persistent_workers and num_workers > 0)
     train_loader = DataLoader(train_dataset, shuffle=shuffle_train, **loader_kw)
     val_loader = DataLoader(val_dataset, shuffle=False, **loader_kw)
     return train_loader, val_loader

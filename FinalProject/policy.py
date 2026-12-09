@@ -16,7 +16,7 @@ def default_device():
 
 class FlowMatchingPolicy:
     def __init__(self, model, stats, *, action_scale, action_low, action_high, sampling_steps,
-                 val_trials=(), seed=0):
+                 val_trials=(), test_trials=(), seed=0):
         self.model = model
         self.stats = stats
         self.device = next(model.parameters()).device
@@ -25,6 +25,7 @@ class FlowMatchingPolicy:
         self.high = torch.tensor(action_high, dtype=torch.float32, device=self.device)
         self.sampling_steps = sampling_steps
         self.val_trials = tuple(val_trials)
+        self.test_trials = tuple(test_trials)
         self.seed = seed
 
     @classmethod
@@ -35,7 +36,8 @@ class FlowMatchingPolicy:
         model = FlowActionModel(**saved["model_config"])
         model.learned_layers().load_state_dict(saved["model"])
         model.to(device or default_device()).eval()
-        return cls(model, saved["stats"], val_trials=saved["val_trials"], seed=saved.get("seed", 0),
+        return cls(model, saved["stats"], val_trials=saved["val_trials"], test_trials=saved.get("test_trials", ()),
+                   seed=saved.get("seed", 0),
                    **saved["policy_config"])
 
     @torch.inference_mode()
