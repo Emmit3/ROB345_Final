@@ -1,0 +1,196 @@
+{
+  "source": {
+    "data": "D:\\My Projects\\ROB345_Final\\FinalProject\\il_dataset",
+    "trials": "1-68 (69-80 removed, see il_dataset/DATA_QUALITY.md)"
+  },
+  "dynamics": {
+    "forward": {
+      "gain": 1.02,
+      "tau_s": 0.1,
+      "delay_steps": 3,
+      "rmse_mps": 0.0148,
+      "residual_std_mps": 0.0148
+    },
+    "lateral": {
+      "gain": 0.98,
+      "tau_s": 0.1,
+      "delay_steps": 3,
+      "rmse_mps": 0.0223,
+      "residual_std_mps": 0.0223
+    }
+  },
+  "attitude": {
+    "nose_down_deg_per_mps2": 4.128,
+    "left_down_deg_per_mps2": 4.321,
+    "corr_pitch": 0.915,
+    "corr_roll": 0.933
+  },
+  "latency": {
+    "image_lag_steps": 0,
+    "correlation_by_lag": [
+      0.204,
+      0.193,
+      0.209,
+      0.237,
+      0.265,
+      0.287,
+      0.296,
+      0.295,
+      0.277,
+      0.253,
+      0.221,
+      0.184,
+      0.169
+    ]
+  },
+  "colors": {
+    "turf": {
+      "bgr_median": [
+        34.0,
+        81.0,
+        58.0
+      ],
+      "bgr_std": [
+        17.7,
+        23.7,
+        22.7
+      ]
+    },
+    "white": {
+      "bgr_median": [
+        180.0,
+        174.0,
+        171.0
+      ],
+      "bgr_std": [
+        21.1,
+        17.9,
+        19.5
+      ]
+    },
+    "end_wall": {
+      "bgr_median": [
+        89.0,
+        178.0,
+        161.0
+      ],
+      "bgr_std": [
+        30.5,
+        14.2,
+        18.6
+      ]
+    },
+    "pole": {
+      "bgr_median": [
+        153.0,
+        70.0,
+        49.0
+      ],
+      "bgr_std": [
+        49.3,
+        30.2,
+        31.2
+      ]
+    }
+  },
+  "noise": {
+    "pixel_std": 5.56
+  },
+  "guards": {
+    "templates": [
+      "guards/trial_01.png",
+      "guards/trial_02.png",
+      "guards/trial_03.png",
+      "guards/trial_04.png",
+      "guards/trial_05.png",
+      "guards/trial_06.png",
+      "guards/trial_07.png",
+      "guards/trial_08.png",
+      "guards/trial_09.png",
+      "guards/trial_10.png",
+      "guards/trial_18.png",
+      "guards/trial_19.png",
+      "guards/trial_20.png",
+      "guards/trial_24.png",
+      "guards/trial_25.png",
+      "guards/trial_26.png",
+      "guards/trial_27.png",
+      "guards/trial_28.png",
+      "guards/trial_29.png",
+      "guards/trial_30.png",
+      "guards/trial_31.png",
+      "guards/trial_32.png",
+      "guards/trial_33.png",
+      "guards/trial_34.png",
+      "guards/trial_35.png",
+      "guards/trial_37.png",
+      "guards/trial_38.png",
+      "guards/trial_39.png",
+      "guards/trial_40.png",
+      "guards/trial_43.png",
+      "guards/trial_44.png",
+      "guards/trial_45.png",
+      "guards/trial_46.png",
+      "guards/trial_47.png",
+      "guards/trial_48.png",
+      "guards/trial_50.png",
+      "guards/trial_52.png",
+      "guards/trial_53.png",
+      "guards/trial_54.png",
+      "guards/trial_55.png",
+      "guards/trial_56.png",
+      "guards/trial_58.png",
+      "guards/trial_62.png",
+      "guards/trial_63.png",
+      "guards/trial_66.png",
+      "guards/trial_67.png"
+    ]
+  },
+  "camera": {
+    "f": 232.3835,
+    "k1": 0.0195,
+    "cy": 240.0,
+    "mount_tilt_deg": 0.9328,
+    "turf_half_width": 1.9382,
+    "turf_center_y": -0.6154,
+    "end_wall_x": 4.2193,
+    "z_offset": 0.0,
+    "end_panel_half_width": 1.4723,
+    "mismatch": 0.1539,
+    "mismatch_current_sim_camera": 0.2222,
+    "spread_of_near_best_starts": {
+      "f": 12.216,
+      "k1": 0.071,
+      "mount_tilt_deg": 0.719,
+      "turf_half_width": 0.119,
+      "turf_center_y": 0.202,
+      "end_wall_x": 0.204,
+      "end_panel_half_width": 0.017
+    },
+    "near_best_starts": 12,
+    "horizontal_fov_deg": 152.5,
+    "vertical_fov_deg": 116.0
+  },
+  "render_colors": {
+    "turf": [
+      32.1,
+      75.5,
+      54.3
+    ],
+    "white": [
+      231.4,
+      222.6,
+      219.9
+    ],
+    "end_wall": [
+      114.8,
+      227.9,
+      206.1
+    ],
+    "pole": [
+      196.7,
+      90.4,
+      63.2
+    ]
+  }
+}

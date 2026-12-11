@@ -1,0 +1,22 @@
+{
+  "checkpoint": "checkpoints\\flow-dinov2\\best.pt",
+  "frames": 300,
+  "sets": {
+    "real": {
+      "mean_vx": 0.169,
+      "mean_abs_vy": 0.07
+    },
+    "sim nominal": {
+      "mean_vx": 0.141,
+      "mean_abs_vy": 0.078,
+      "probe_accuracy_vs_real": 0.998,
+      "frechet_vs_real": 110.11
+    },
+    "sim calibrated": {
+      "mean_vx": 0.15,
+      "mean_abs_vy": 0.071,
+      "probe_accuracy_vs_real": 0.993,
+      "frechet_vs_real": 79.07
+    }
+  }
+}

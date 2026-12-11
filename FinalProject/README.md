@@ -145,7 +145,7 @@ trial_XX/
 - **state:** `x, y, z, vx, vy, vz, roll, pitch, yaw`, from the Flow deck and the drone's estimator.
 - **action:** the command you were sending, `[vx, vy, vz, yaw_rate]` in m/s and deg/s.
 
-The dataset contains 25,613 camera frames from 80 real flights. The original staff import contains trials 01–38. The team collected trials 39–80, including the 12 flights added in commit `061d0e43`. A trial's folder name is its ID across collection sessions. For an additional flight, copy its `images/`, `data_log.json`, and `metadata.json` into the next unused `il_dataset/trial_XX/` folder. [Course staff archive](https://drive.google.com/file/d/1hgEG0j39_dQzKIepr9XRy3im8qH9uI3t/view?usp=drive_link)
+The dataset contains 22,136 camera frames from 68 real flights. The original staff import contains trials 01–38. The team collected trials 39–68. The 12 pink-pole flights from commit `061d0e43` (trials 69–80) were removed because the receiver's frequency-scan overlay is burned into every frame. See [il_dataset/DATA_QUALITY.md](il_dataset/DATA_QUALITY.md), and screen new demos with `python check_overlay.py`. New flights continue from trial 69. A trial's folder name is its ID across collection sessions. For an additional flight, copy its `images/`, `data_log.json`, and `metadata.json` into the next unused `il_dataset/trial_XX/` folder. [Course staff archive](https://drive.google.com/file/d/1hgEG0j39_dQzKIepr9XRy3im8qH9uI3t/view?usp=drive_link)
 
 ```text
 il_dataset/trial_39/images/                      training frames
@@ -169,7 +169,7 @@ python player.py replay --checkpoint runs/course/best.pt --full-trial
 python player.py replay --checkpoint runs/course/best.pt --trial 41 --video
 ```
 
-The first command creates a new run directory. With 80 flights the default split uses 64 whole flights for training and 16 for validation. Supply `--split` to use named training, validation and final test cohorts, or specify `--train-trials` and `--val-trials`. Replay defaults to the validation IDs saved in the checkpoint.
+The first command creates a new run directory. With 68 flights the default split uses 54 whole flights for training and 14 for validation. Supply `--split` to use named training, validation and final test cohorts, or specify `--train-trials` and `--val-trials`. Replay defaults to the validation IDs saved in the checkpoint.
 
 The CNN encodes one normalized camera image. The action network learns the direction from Gaussian noise to a demonstrated sequence of forward and lateral commands. Training scales these commands by the largest absolute planar speed in the training split. A horizontal flip mirrors the entire sequence. The default horizon is one command. For a four-command plan, train with `--horizon 4`. Windows end at trial boundaries, trimmed idle periods and recording gaps longer than two nominal frame periods.
 
@@ -192,7 +192,7 @@ With `--video`, replay writes one vector overview per selected flight in `labele
 
 ### Review the trained policy on real flights
 
-The DINOv2 flow-matching run in `checkpoints/flow-real80/` trained for six epochs on 64 flights. Eight validation flights selected epoch 3 with a mean planar command error of 0.0559 m/s. Eight different flights supplied the final test. Each split includes staff recordings, the team's initial batch and its newest batch. [Trial IDs](checkpoints/flow-real80/split.json) · [Training metrics](checkpoints/flow-real80/metrics.jsonl)
+The DINOv2 flow-matching run in `checkpoints/flow-real80/` trained for six epochs on 64 flights. Eight validation flights selected epoch 3 with a mean planar command error of 0.0559 m/s. Eight different flights supplied the final test. Each split includes staff recordings, the team's initial batch and its newest batch. That newest batch was trials 69–80, which have since been removed as corrupted, so this checkpoint and its results are not reproducible on the current dataset. [Trial IDs](checkpoints/flow-real80/split.json) · [Training metrics](checkpoints/flow-real80/metrics.jsonl)
 
 Open an existing overview or generate another one from the saved checkpoint.
 
@@ -214,7 +214,7 @@ The policy proposes a command on every recorded frame before the first 3.05 m cr
 | Mean absolute error across forward and lateral commands, 2,413 frames | 0.0770 m/s | 0.0570 m/s |
 | Lateral error on 984 pilot turning frames | 0.1726 m/s | 0.2000 m/s |
 
-Trial 13 reaches the distance threshold at frame 345. Trial 75 comes from the most recent data commit and finishes below the threshold. [Trial 13 overview](labeled_videos/real_eval/flow-real80-test/trial_13/decisions.mp4) · [Trial 75 overview](labeled_videos/real_eval/flow-real80-test/trial_75/decisions.mp4) · [All eight results](labeled_videos/real_eval/flow-real80-test/summary.json)
+Trial 13 reaches the distance threshold at frame 345. That test split also included trial 75, from the removed pink-pole batch. Its overview was deleted with the corrupted data, but `summary.json` still counts it. [Trial 13 overview](labeled_videos/real_eval/flow-real80-test/trial_13/decisions.mp4) · [All eight results](labeled_videos/real_eval/flow-real80-test/summary.json)
 
 ### Pause and resume training
 
@@ -226,12 +226,12 @@ python train.py --pause runs/flow-real80-resumable
 
 The trainer finishes the current epoch, saves the weights and AdamW optimizer state in `latest.pt`, then exits. The pause command creates a `PAUSE` file in the run directory, which the trainer consumes at the epoch boundary. To schedule a pause when launching or resuming, add `--pause-after 3` for epoch 3. Every completed epoch prints its duration and an estimate of the remaining time.
 
-Resume with `python train.py --resume runs/flow-real80-resumable`. The run restores its split, weights, optimizer and completed epoch count. Set `--epochs` to change the total number of epochs. To start a fresh run using the same data split, run `python train.py --split checkpoints/flow-real80/split.json --encoder dinov2 --epochs 6 --workers 2 --out runs/new-real80`.
+Resume with `python train.py --resume runs/flow-real80-resumable`. The run restores its split, weights, optimizer and completed epoch count. Set `--epochs` to change the total number of epochs. To start a fresh run on the clean data, run `python train.py --split il_dataset/split_clean68.json --encoder dinov2 --epochs 6 --workers 2 --out runs/flow-clean68`. That split keeps the `flow-real80` assignments for trials 1–68.
 
 ### Train with the pole masks
 
 ```sh
-python train.py --split checkpoints/flow-real80/split.json --encoder dinov2 --epochs 6 --workers 2 --mask-augment 0.7 --out runs/flow-real80-maskaug
+python train.py --split il_dataset/split_clean68.json --encoder dinov2 --epochs 6 --workers 2 --mask-augment 0.7 --out runs/flow-real80-maskaug
 python player.py replay --checkpoint runs/flow-real80-maskaug/best.pt --test-split --full-trial
 ```
 
@@ -257,7 +257,43 @@ MuJoCo starts the drone in a 0.5 m hover. At 20 Hz, the player reads the simulat
 
 Use `--appearance pink-poles` or `--appearance dim-room` to test a color or lighting change while keeping the course geometry and control settings fixed. Pair the same layouts, appearance and seeds when comparing checkpoints.
 
-At the requested forward displacement the player commands zero horizontal speed and descends at 0.2 m/s. A successful episode requires floor contact inside the 0.5 m square goal. The report records the reason, time and forward distance at the start of descent, along with the final position and outcome. With `--video`, the first episode per layout goes in `labeled_videos/simulation/` by default. Use `--video-dir` to save the clips alongside a benchmark report. The model uses fixed attitude and velocity tracking in a synthetic room. Camera appearance and flight dynamics have not been calibrated against the physical course.
+At the requested forward displacement the player commands zero horizontal speed and descends at 0.2 m/s. A successful episode requires floor contact inside the 0.5 m square goal. The report records the reason, time and forward distance at the start of descent, along with the final position and outcome. With `--video`, the first episode per layout goes in `labeled_videos/simulation/` by default. Use `--video-dir` to save the clips alongside a benchmark report. By default (`--realism nominal`) the model uses fixed attitude and instant velocity tracking in a synthetic room. `--realism calibrated` uses the room, camera and dynamics fitted to the real flights (next section).
+
+### Calibrate the simulator to the real flights
+
+```sh
+python sim_calibration.py fit          # about 15 minutes; writes sim_calibration/
+python sim_calibration.py compare      # real | nominal | calibrated frames in sim_calibration/compare.jpg
+python sim_calibration.py gap --checkpoint checkpoints/flow-dinov2/best.pt
+python player.py sim --checkpoint checkpoints/flow-dinov2/best.pt --realism calibrated --episodes 3 --video
+```
+
+`fit` measures the simulator from trials 1–68:
+
+| Quantity | How it is measured | Fitted value |
+| --- | --- | --- |
+| Command to velocity | first-order lag with dead time, fitted to body-frame velocity on trials 39–68 | gain 1.02 / 0.98, lag 0.10 s, **delay 150 ms** |
+| Velocity disturbance | residual of that fit | 0.015 / 0.022 m/s |
+| Camera tilt | logged pitch and roll against acceleration | 4.1° / 4.3° per m/s² (correlation 0.92) |
+| Camera latency | lag between image shift and logged lateral velocity | 0 frames behind the estimator |
+| Lens and room | ray-cast turf, end panel and white surfaces from each frame's logged pose and fit them to 300 real frames | equidistant fisheye f ≈ 230 px, mount tilt ≈ 1°, end wall ≈ 4.2 m, turf ≈ 3.9 m wide |
+| Prop guards | per-trial median of the static dark pixels | 46 real RGBA templates, one drawn per episode |
+| Colours, noise | real medians, then rendered and corrected until they match | within 1 grey level; pixel noise σ 5.6 |
+
+Two independent checks agree with the lens fit. Image shift during yaw gives about 200 px/rad, which underestimates because the yaw rate is noisy. Pole widths over their floor contact point give a 0.10 m diameter.
+
+The calibrated camera renders a five-face cube map and remaps it through the fitted fisheye, the mount tilt and the acceleration tilt. It composites a real guard template, blurs, adds noise and JPEG-compresses the frame. Commands reach the drone 150 ms late with the fitted gain and disturbance. The room is still flat-shaded: real frames show netting, windows and clutter, so the gap remains large. A linear classifier on the DINOv2 policy's features separates real from calibrated sim frames 99.3% of the time, against 99.8% for the nominal sim. The feature distance falls 28% (`sim_calibration/gap-*.json`).
+
+The calibrated simulator ranks the clean checkpoints differently. Each cell counts touchdowns inside the goal for seeds 0–2 at 3.05 m. [Reports and videos](runs/simdemo-calibrated/)
+
+| Checkpoint | Simulator | Open | Center pole | Slalom | Mirrored | In goal | Pole hits |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| CNN `flow-setup` | nominal | 3/3 | 2/3 | 0/3 | 3/3 | 8/12 | 1 |
+| CNN `flow-setup` | calibrated | 2/3 | 1/3 | 0/3 | 0/3 | 3/12 | 2 |
+| DINOv2 `flow-dinov2` | nominal | 0/3 | 1/3 | 0/3 | 2/3 | 3/12 | 2 |
+| DINOv2 `flow-dinov2` | calibrated | 3/3 | 1/3 | 0/3 | 0/3 | 4/12 | 5 |
+
+Neither simulator has been checked against closed-loop real flights yet. After a live flight with `--eval-out`, compare its outcome with the same checkpoint in both simulators.
 
 ### Results on the included checkpoints
 

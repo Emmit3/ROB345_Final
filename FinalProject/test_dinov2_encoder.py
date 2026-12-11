@@ -72,3 +72,15 @@ class DinoV2Tests(unittest.TestCase):
         np.testing.assert_array_equal(actual, expected)
         self.assertEqual(actual.shape, (2, 4))
         self.load_backbone.assert_called_with(MODEL_ID, revision=MODEL_REVISION, use_safetensors=True)
+
+
+class PoolGridTests(unittest.TestCase):
+    def test_cnn_pool_grid_changes_only_the_projection(self):
+        import torch
+        from model import FlowActionModel
+
+        coarse = FlowActionModel(feature_dim=8)
+        fine = FlowActionModel(feature_dim=8, pool_grid=(4, 8))
+        self.assertEqual(coarse.encoder[-2].in_features * 4, fine.encoder[-2].in_features)
+        features = fine.encoder(torch.zeros(2, 3, 144, 256))
+        self.assertEqual(tuple(features.shape), (2, 8))

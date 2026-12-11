@@ -1,0 +1,22 @@
+{
+  "checkpoint": "checkpoints\\flow-setup\\best.pt",
+  "frames": 300,
+  "sets": {
+    "real": {
+      "mean_vx": 0.164,
+      "mean_abs_vy": 0.068
+    },
+    "sim nominal": {
+      "mean_vx": 0.163,
+      "mean_abs_vy": 0.069,
+      "probe_accuracy_vs_real": 0.982,
+      "frechet_vs_real": 0.903
+    },
+    "sim calibrated": {
+      "mean_vx": 0.179,
+      "mean_abs_vy": 0.063,
+      "probe_accuracy_vs_real": 0.953,
+      "frechet_vs_real": 0.947
+    }
+  }
+}

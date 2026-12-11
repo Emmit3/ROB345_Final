@@ -292,6 +292,10 @@ def main(argv=None):
     simulation.add_argument("--layout", nargs="+", choices=LAYOUTS, default=list(LAYOUTS))
     simulation.add_argument("--appearance", choices=APPEARANCES, default="nominal",
                             help="Rendering conditions for the same course geometry")
+    simulation.add_argument("--realism", choices=("nominal", "calibrated"), default="nominal",
+                            help="calibrated: fisheye, prop guards, colours, delay and noise fitted to the real flights")
+    simulation.add_argument("--calibration", type=Path, default=Path(__file__).resolve().parent / "sim_calibration",
+                            help="Folder written by `python sim_calibration.py fit`")
     simulation.add_argument("--episodes", type=int, default=3, help="Policy noise seeds per layout")
     simulation.add_argument("--seed", type=int, default=0)
     simulation.add_argument("--seconds", type=float, default=DEFAULT_NAVIGATION_SECONDS,

@@ -7,7 +7,8 @@ from dinov2_encoder import MODEL_REVISION, DinoV2Encoder
 
 
 class FlowActionModel(nn.Module):
-    def __init__(self, horizon=1, feature_dim=64, encoder_type="cnn", backbone_revision=MODEL_REVISION):
+    def __init__(self, horizon=1, feature_dim=64, encoder_type="cnn", backbone_revision=MODEL_REVISION,
+                 pool_grid=(2, 4)):
         super().__init__()
         if horizon < 1:
             raise ValueError("horizon must be at least one")
@@ -18,11 +19,11 @@ class FlowActionModel(nn.Module):
                 nn.Conv2d(16, 32, 3, stride=2, padding=1), nn.SiLU(),
                 nn.Conv2d(32, 48, 3, stride=2, padding=1), nn.SiLU(),
                 # Retain horizontal position so the head can distinguish left from right.
-                nn.AdaptiveAvgPool2d((2, 4)), nn.Flatten(),
-                nn.Linear(48 * 2 * 4, feature_dim), nn.SiLU(),
+                nn.AdaptiveAvgPool2d(tuple(pool_grid)), nn.Flatten(),
+                nn.Linear(48 * pool_grid[0] * pool_grid[1], feature_dim), nn.SiLU(),
             )
         elif encoder_type == "dinov2":
-            self.encoder = DinoV2Encoder(feature_dim, backbone_revision)
+            self.encoder = DinoV2Encoder(feature_dim, backbone_revision, pool_grid)
         else:
             raise ValueError(f"Unknown image encoder: {encoder_type}")
         self.head = nn.Sequential(

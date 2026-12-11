@@ -56,3 +56,66 @@ class SimulationTests(unittest.TestCase):
         self.assertEqual(result["outcome"], "timeout")
         self.assertEqual(result["descent_reason"], "timeout")
         self.assertLess(result["end_xyz_m"][2], .03)
+
+
+def synthetic_calibration():
+    color = dict(bgr_median=[120., 120., 120.], bgr_std=[1., 1., 1.])
+    axis = dict(gain=.5, tau_s=.1, delay_steps=3, rmse_mps=0., residual_std_mps=0.)
+    guard = np.zeros((480, 640, 4), np.uint8)
+    guard[400:, :, 3] = 255
+    return dict(
+        dynamics=dict(forward=axis, lateral=dict(axis)),
+        attitude=dict(nose_down_deg_per_mps2=4., left_down_deg_per_mps2=4.),
+        latency=dict(image_lag_steps=1),
+        colors={k: color for k in ("turf", "white", "end_wall", "pole")},
+        noise=dict(pixel_std=0.),
+        camera=dict(f=230., k1=0., cy=240., mount_tilt_deg=2., turf_half_width=1.6, turf_center_y=0.,
+                    end_wall_x=4., z_offset=0., end_panel_half_width=1.),
+        guard_images=[guard],
+    )
+
+
+@unittest.skipUnless(importlib.util.find_spec("mujoco"), "MuJoCo is required for course physics")
+class CalibratedSimulationTests(unittest.TestCase):
+    def test_calibrated_course_keeps_obstacles_and_moves_the_room(self):
+        import mujoco
+
+        nominal = make_course(mujoco, "slalom", 3.05)
+        calibrated = make_course(mujoco, "slalom", 3.05, realism="calibrated", calibration=synthetic_calibration(),
+                                 render_size=(64, 64))
+        for i in (1, 2, 3):
+            np.testing.assert_array_equal(calibrated.geom(f"pole_{i}").pos, nominal.geom(f"pole_{i}").pos)
+            np.testing.assert_array_equal(calibrated.geom(f"pole_{i}").size, nominal.geom(f"pole_{i}").size)
+        self.assertAlmostEqual(calibrated.geom("end_wall").pos[0], 4.)
+        self.assertAlmostEqual(calibrated.geom("left_wall").pos[1], 1.63)
+        self.assertEqual(calibrated.ncam, 5)
+
+    def test_flight_delays_and_scales_commands(self):
+        from simulation import RealFlight
+        from sim_calibration import CalibratedCamera
+
+        cal = synthetic_calibration()
+        flight = RealFlight(cal, CalibratedCamera(cal, np.random.default_rng(0), face_size=32), seed=0)
+        sent = [flight.actuate((.2, -.1)) for _ in range(5)]
+        np.testing.assert_allclose(sent[:3], 0)
+        np.testing.assert_allclose(sent[3:], [(.1, -.05)] * 2)
+
+    def test_calibrated_frames_match_the_receiver_format(self):
+        import mujoco
+        from simulation import RealFlight
+        from sim_calibration import CalibratedCamera
+
+        cal = synthetic_calibration()
+        camera = CalibratedCamera(cal, np.random.default_rng(0), face_size=64)
+        model = make_course(mujoco, "center", 3.05, realism="calibrated", calibration=cal, render_size=(64, 64))
+        data = mujoco.MjData(model)
+        data.qpos[2] = .5
+        mujoco.mj_forward(model, data)
+        flight = RealFlight(cal, camera, seed=0)
+        with mujoco.Renderer(model, 64, 64) as renderer:
+            first = flight.observe(renderer, data)
+            second = flight.observe(renderer, data)
+        self.assertEqual(first.shape, (480, 640, 3))
+        self.assertEqual(first.dtype, np.uint8)
+        self.assertIs(second, first)          # one frame of camera latency
+        self.assertLess(first[440:].mean(), 5)   # the guard template covers the bottom rows

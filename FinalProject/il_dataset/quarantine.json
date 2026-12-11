@@ -1,0 +1,741 @@
+{
+  "reason": "receiver frequency-scan overlay burned into the camera frames; see DATA_QUALITY.md",
+  "yellow_threshold": 0.03,
+  "trial_threshold": 0.05,
+  "quarantined_trials": [
+    69,
+    70,
+    71,
+    72,
+    73,
+    74,
+    75,
+    76,
+    77,
+    78,
+    79,
+    80
+  ],
+  "per_trial": [
+    {
+      "trial": "trial_01",
+      "frames": 336,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_02",
+      "frames": 271,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_03",
+      "frames": 259,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_04",
+      "frames": 293,
+      "flagged_frames": 1,
+      "flagged_share": 0.0034,
+      "unreadable_frames": [],
+      "first_flagged": "frame_000263.jpg",
+      "quarantine": false
+    },
+    {
+      "trial": "trial_05",
+      "frames": 286,
+      "flagged_frames": 2,
+      "flagged_share": 0.007,
+      "unreadable_frames": [],
+      "first_flagged": "frame_000203.jpg",
+      "quarantine": false
+    },
+    {
+      "trial": "trial_06",
+      "frames": 293,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_07",
+      "frames": 343,
+      "flagged_frames": 1,
+      "flagged_share": 0.0029,
+      "unreadable_frames": [],
+      "first_flagged": "frame_000293.jpg",
+      "quarantine": false
+    },
+    {
+      "trial": "trial_08",
+      "frames": 286,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_09",
+      "frames": 287,
+      "flagged_frames": 2,
+      "flagged_share": 0.007,
+      "unreadable_frames": [],
+      "first_flagged": "frame_000041.jpg",
+      "quarantine": false
+    },
+    {
+      "trial": "trial_10",
+      "frames": 306,
+      "flagged_frames": 1,
+      "flagged_share": 0.0033,
+      "unreadable_frames": [],
+      "first_flagged": "frame_000302.jpg",
+      "quarantine": false
+    },
+    {
+      "trial": "trial_11",
+      "frames": 293,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_12",
+      "frames": 382,
+      "flagged_frames": 1,
+      "flagged_share": 0.0026,
+      "unreadable_frames": [],
+      "first_flagged": "frame_000228.jpg",
+      "quarantine": false
+    },
+    {
+      "trial": "trial_13",
+      "frames": 359,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_14",
+      "frames": 405,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_15",
+      "frames": 415,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_16",
+      "frames": 420,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_17",
+      "frames": 473,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_18",
+      "frames": 437,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_19",
+      "frames": 560,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_20",
+      "frames": 451,
+      "flagged_frames": 1,
+      "flagged_share": 0.0022,
+      "unreadable_frames": [],
+      "first_flagged": "frame_000217.jpg",
+      "quarantine": false
+    },
+    {
+      "trial": "trial_21",
+      "frames": 369,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_22",
+      "frames": 430,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_23",
+      "frames": 443,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_24",
+      "frames": 332,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_25",
+      "frames": 358,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_26",
+      "frames": 386,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_27",
+      "frames": 382,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_28",
+      "frames": 361,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_29",
+      "frames": 325,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_30",
+      "frames": 308,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_31",
+      "frames": 368,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_32",
+      "frames": 330,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_33",
+      "frames": 303,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_34",
+      "frames": 327,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_35",
+      "frames": 371,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_36",
+      "frames": 405,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_37",
+      "frames": 335,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_38",
+      "frames": 445,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_39",
+      "frames": 304,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_40",
+      "frames": 287,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_41",
+      "frames": 253,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_42",
+      "frames": 279,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_43",
+      "frames": 244,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_44",
+      "frames": 236,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_45",
+      "frames": 243,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_46",
+      "frames": 270,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_47",
+      "frames": 287,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_48",
+      "frames": 297,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_49",
+      "frames": 272,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_50",
+      "frames": 261,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_51",
+      "frames": 311,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_52",
+      "frames": 263,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_53",
+      "frames": 291,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_54",
+      "frames": 287,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_55",
+      "frames": 292,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_56",
+      "frames": 314,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_57",
+      "frames": 341,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_58",
+      "frames": 280,
+      "flagged_frames": 1,
+      "flagged_share": 0.0036,
+      "unreadable_frames": [],
+      "first_flagged": "frame_000126.jpg",
+      "quarantine": false
+    },
+    {
+      "trial": "trial_59",
+      "frames": 238,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_60",
+      "frames": 251,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_61",
+      "frames": 263,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_62",
+      "frames": 282,
+      "flagged_frames": 1,
+      "flagged_share": 0.0035,
+      "unreadable_frames": [],
+      "first_flagged": "frame_000240.jpg",
+      "quarantine": false
+    },
+    {
+      "trial": "trial_63",
+      "frames": 275,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_64",
+      "frames": 350,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_65",
+      "frames": 292,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_66",
+      "frames": 276,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_67",
+      "frames": 270,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_68",
+      "frames": 294,
+      "flagged_frames": 1,
+      "flagged_share": 0.0034,
+      "unreadable_frames": [],
+      "first_flagged": "frame_000223.jpg",
+      "quarantine": false
+    },
+    {
+      "trial": "trial_69",
+      "frames": 353,
+      "flagged_frames": 353,
+      "flagged_share": 1.0,
+      "unreadable_frames": [],
+      "first_flagged": "frame_000000.jpg",
+      "quarantine": true
+    },
+    {
+      "trial": "trial_70",
+      "frames": 257,
+      "flagged_frames": 257,
+      "flagged_share": 1.0,
+      "unreadable_frames": [],
+      "first_flagged": "frame_000000.jpg",
+      "quarantine": true
+    },
+    {
+      "trial": "trial_71",
+      "frames": 302,
+      "flagged_frames": 302,
+      "flagged_share": 1.0,
+      "unreadable_frames": [],
+      "first_flagged": "frame_000000.jpg",
+      "quarantine": true
+    },
+    {
+      "trial": "trial_72",
+      "frames": 281,
+      "flagged_frames": 281,
+      "flagged_share": 1.0,
+      "unreadable_frames": [],
+      "first_flagged": "frame_000000.jpg",
+      "quarantine": true
+    },
+    {
+      "trial": "trial_73",
+      "frames": 243,
+      "flagged_frames": 243,
+      "flagged_share": 1.0,
+      "unreadable_frames": [],
+      "first_flagged": "frame_000000.jpg",
+      "quarantine": true
+    },
+    {
+      "trial": "trial_74",
+      "frames": 282,
+      "flagged_frames": 282,
+      "flagged_share": 1.0,
+      "unreadable_frames": [],
+      "first_flagged": "frame_000000.jpg",
+      "quarantine": true
+    },
+    {
+      "trial": "trial_75",
+      "frames": 252,
+      "flagged_frames": 252,
+      "flagged_share": 1.0,
+      "unreadable_frames": [],
+      "first_flagged": "frame_000000.jpg",
+      "quarantine": true
+    },
+    {
+      "trial": "trial_76",
+      "frames": 323,
+      "flagged_frames": 323,
+      "flagged_share": 1.0,
+      "unreadable_frames": [],
+      "first_flagged": "frame_000000.jpg",
+      "quarantine": true
+    },
+    {
+      "trial": "trial_77",
+      "frames": 259,
+      "flagged_frames": 259,
+      "flagged_share": 1.0,
+      "unreadable_frames": [],
+      "first_flagged": "frame_000000.jpg",
+      "quarantine": true
+    },
+    {
+      "trial": "trial_78",
+      "frames": 318,
+      "flagged_frames": 318,
+      "flagged_share": 1.0,
+      "unreadable_frames": [],
+      "first_flagged": "frame_000000.jpg",
+      "quarantine": true
+    },
+    {
+      "trial": "trial_79",
+      "frames": 272,
+      "flagged_frames": 272,
+      "flagged_share": 1.0,
+      "unreadable_frames": [],
+      "first_flagged": "frame_000000.jpg",
+      "quarantine": true
+    },
+    {
+      "trial": "trial_80",
+      "frames": 335,
+      "flagged_frames": 335,
+      "flagged_share": 1.0,
+      "unreadable_frames": [],
+      "first_flagged": "frame_000000.jpg",
+      "quarantine": true
+    }
+  ]
+}
