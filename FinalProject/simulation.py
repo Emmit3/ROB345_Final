@@ -199,6 +199,8 @@ class RealFlight:
 def episode(mujoco, model, renderer, policy, layout, seed, target, seconds, writer=None, flight=None):
     data = mujoco.MjData(model)
     data.qpos[2] = .5  # The policy takes over after takeoff and stabilized hover.
+    if hasattr(policy, "reset"):
+        policy.reset(seed)
     mujoco.mj_forward(model, data)
     generator = torch.Generator().manual_seed(seed)
     goal = ForwardDistance(target, start_x=float(data.qpos[0]))
@@ -281,6 +283,8 @@ def run_simulation(args, policy):
                     run = args.checkpoint.resolve().parent.name
                     appearance = "" if args.appearance == "nominal" else f"-{args.appearance}"
                     tag = "-calibrated" if realism == "calibrated" else ""
+                    if getattr(args, "noise", "fresh") == "fixed" or getattr(args, "smoothing", 0):
+                        tag += f"-{getattr(args, 'noise', 'fresh')}noise-smooth{getattr(args, 'smoothing', 0):g}"
                     path = folder / f"{run}-{args.checkpoint.stem}-{layout}{appearance}{tag}-seed{seed}-{args.land_after_m:g}m.mp4"
                     recording = record_video(path)
                 flight = RealFlight(cal, camera, seed) if camera else None
@@ -290,6 +294,7 @@ def run_simulation(args, policy):
                 rows.append(row)
                 print(f"{layout} seed {seed}: {row['outcome']} at {row['elapsed_s']} s", flush=True)
     report = dict(checkpoint=str(args.checkpoint), appearance=args.appearance, realism=realism,
+                  noise=getattr(args, "noise", "fresh"), smoothing=getattr(args, "smoothing", 0.0),
                   target_m=args.land_after_m, timeout_s=args.seconds,
                   counts=dict(Counter(row["outcome"] for row in rows)), episodes=rows)
     if args.results is not None:

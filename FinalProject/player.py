@@ -14,7 +14,7 @@ from torch.utils.data import DataLoader, Subset
 
 from dataloader import DEFAULT_DATA_DIR, CrazyflieILDataset
 from landing import DEFAULT_LANDING_DISTANCE_M, position_log, recorded_landing
-from policy import FlowMatchingPolicy, action_errors, replay_actions
+from policy import FlowMatchingPolicy, SteadyPolicy, action_errors, replay_actions
 
 
 DEFAULT_NAVIGATION_SECONDS = 25
@@ -199,11 +199,19 @@ def armed_flight(platform, motion, height, speed, event=None):
                 event("disarm_requested")
 
 
+def next_run_dir(parent):
+    """The first unused run_NN folder under parent, numbered after the highest existing one."""
+    used = [int(p.name[4:]) for p in parent.glob("run_*") if p.is_dir() and p.name[4:].isdigit()]
+    return parent / f"run_{max(used, default=0) + 1:02d}"
+
+
 def live(args, policy):
     recording = nullcontext(None)
     if getattr(args, "eval_out", None):
         from flight_log import FlightLog
-        recording = FlightLog(args.eval_out, args.checkpoint, args.land_after_m, policy.stats["crop_top"])
+        directory = next_run_dir(args.eval_out)
+        print(f"Recording this flight to {directory}")
+        recording = FlightLog(directory, args.checkpoint, args.land_after_m, policy.stats["crop_top"])
     with recording as evaluation:
         fly(args, policy, evaluation)
 
@@ -286,8 +294,9 @@ def main(argv=None):
     offline.add_argument("--batch-size", type=int, default=64)
     offline.add_argument("--seed", type=int, help="Sampler seed (default: saved training seed)")
     offline.add_argument("--video", action="store_true", help="Show camera, measured path and steering vectors in MP4s")
-    for mode in (offline, flight):
-        mode.add_argument("--eval-out", type=Path, help="New directory for real-flight decision logs and trajectory review")
+    offline.add_argument("--eval-out", type=Path, help="New directory for replay decision logs and trajectory review")
+    flight.add_argument("--eval-out", type=Path,
+                        help="Parent directory for flight logs; each flight is saved to the next free run_NN inside it")
     from simulation import APPEARANCES, LAYOUTS
     simulation.add_argument("--layout", nargs="+", choices=LAYOUTS, default=list(LAYOUTS))
     simulation.add_argument("--appearance", choices=APPEARANCES, default="nominal",
@@ -296,6 +305,11 @@ def main(argv=None):
                             help="calibrated: fisheye, prop guards, colours, delay and noise fitted to the real flights")
     simulation.add_argument("--calibration", type=Path, default=Path(__file__).resolve().parent / "sim_calibration",
                             help="Folder written by `python sim_calibration.py fit`")
+    for mode in (simulation, flight):
+        mode.add_argument("--noise", choices=("fixed", "fresh"), default="fresh",
+                          help="fixed: one sampler noise draw per flight, so the same view gives the same command")
+        mode.add_argument("--smoothing", type=float, default=0.7,
+                          help="Share of the previous command kept each frame (0 disables; 0.7 is about 0.14 s)")
     simulation.add_argument("--episodes", type=int, default=3, help="Policy noise seeds per layout")
     simulation.add_argument("--seed", type=int, default=0)
     simulation.add_argument("--seconds", type=float, default=DEFAULT_NAVIGATION_SECONDS,
@@ -323,6 +337,10 @@ def main(argv=None):
     if args.mode == "sim" and (args.episodes < 1 or not math.isfinite(args.seconds) or args.seconds <= 0):
         parser.error("simulation episodes and duration must be positive")
     policy = FlowMatchingPolicy.from_checkpoint(args.checkpoint, args.device)
+    if args.mode in ("sim", "live"):
+        if not 0 <= args.smoothing < 1:
+            parser.error("--smoothing must be in [0, 1)")
+        policy = SteadyPolicy(policy, args.smoothing, args.noise)
     if args.mode == "replay":
         replay(args, policy)
     elif args.mode == "sim":

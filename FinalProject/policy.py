@@ -41,20 +41,58 @@ class FlowMatchingPolicy:
                    **saved["policy_config"])
 
     @torch.inference_mode()
-    def plan_observations(self, images, generator=None):
+    def plan_observations(self, images, generator=None, noise=None):
         """Processed images [B, 3, H, W] -> commands [B, horizon, 4] in m/s and deg/s."""
-        actions = sample_actions(self.model, images.to(self.device), self.sampling_steps, generator)
+        actions = sample_actions(self.model, images.to(self.device), self.sampling_steps, generator, noise)
         if not torch.isfinite(actions).all():
             raise ValueError("Policy produced a non-finite action")
         planar = torch.clamp(actions * self.action_scale, self.low, self.high)
         return torch.cat((planar, torch.zeros_like(planar)), dim=-1)
 
-    def plan_frame(self, frame_bgr, generator=None):
+    def plan_frame(self, frame_bgr, generator=None, noise=None):
         """Raw receiver frame -> NumPy array [horizon, 4], ordered vx, vy, vz, yaw_rate."""
         if frame_bgr is None or frame_bgr.shape != (480, 640, 3) or frame_bgr.dtype != np.uint8:
             raise ValueError("Expected a raw 640x480 uint8 BGR receiver frame")
         image = preprocess_frame(frame_bgr, self.stats["crop_top"], tuple(self.stats["image_size"]))
-        return self.plan_observations(image, generator)[0].cpu().numpy()
+        return self.plan_observations(image, generator, noise)[0].cpu().numpy()
+
+
+class SteadyPolicy:
+    """Closed-loop wrapper: one noise draw per flight and an exponential filter on the commands.
+
+    A fresh noise draw on every frame makes the same view give a slightly different command 20 times
+    a second; the drone then keeps accelerating and the camera tilts with it. With fixed noise the same
+    view gives the same command, and the filter keeps `smoothing` of the previous command each frame
+    (0.7 at 20 Hz is a time constant of about 0.14 s).
+    """
+
+    def __init__(self, policy, smoothing=0.7, noise="fixed"):
+        if not 0 <= smoothing < 1:
+            raise ValueError("smoothing must be in [0, 1)")
+        if noise not in ("fixed", "fresh"):
+            raise ValueError("noise must be 'fixed' or 'fresh'")
+        self.policy, self.smoothing, self.noise_mode = policy, smoothing, noise
+        self.generator = self.noise = self.previous = None     # drawn by reset(), or on the first frame
+
+    def __getattr__(self, name):
+        return getattr(self.policy, name)
+
+    def reset(self, seed=0):
+        """Start a new flight: forget the previous command and draw this flight's noise."""
+        self.generator = torch.Generator().manual_seed(seed)
+        self.noise = None
+        if self.noise_mode == "fixed":
+            self.noise = torch.randn((1, self.policy.model.horizon, 2), generator=self.generator)
+        self.previous = None
+
+    def plan_frame(self, frame_bgr, generator=None):
+        if self.generator is None:
+            self.reset(self.policy.seed)
+        plan = self.policy.plan_frame(frame_bgr, generator or self.generator, self.noise)
+        if self.previous is not None:
+            plan = self.smoothing * self.previous + (1 - self.smoothing) * plan
+        self.previous = plan
+        return plan
 
 
 def replay_actions(policy, loader, seed=0):

@@ -19,8 +19,8 @@ from flow_matching import flow_loss, sample_actions
 from flight_log import FlightLog
 from landing import DEFAULT_LANDING_DISTANCE_M, ForwardDistance, LiveDistance, recorded_landing
 from model import FlowActionModel
-from player import DEFAULT_NAVIGATION_SECONDS, armed_flight, drive, main, replay
-from policy import FlowMatchingPolicy
+from player import DEFAULT_NAVIGATION_SECONDS, armed_flight, drive, main, next_run_dir, replay
+from policy import FlowMatchingPolicy, SteadyPolicy
 from real_eval import add_motion, heading_gap
 
 
@@ -116,6 +116,28 @@ class PolicyTests(unittest.TestCase):
         torch.testing.assert_close(sampled, initial + 1)
         field.encoder.assert_called_once()
         self.assertEqual(field.velocity.call_count, 4)
+
+    def test_sampler_starts_from_given_noise(self):
+        field = Mock(horizon=1)
+        field.encoder.return_value = torch.zeros(1, 4)
+        field.velocity.side_effect = lambda features, actions, t: torch.ones_like(actions)
+        noise = torch.tensor([[[.3, -.5]]])
+        torch.testing.assert_close(sample_actions(field, torch.zeros(1, 3, 2, 2), 4, noise=noise), noise + 1)
+
+    def test_steady_policy_fixes_noise_and_filters_commands(self):
+        inner = Mock(seed=3)
+        inner.model.horizon = 1
+        inner.plan_frame.side_effect = [np.array([[.2, .2, 0, 0]]), np.array([[.2, -.2, 0, 0]])]
+        steady = SteadyPolicy(inner, smoothing=.75)
+        first, second = steady.plan_frame("a"), steady.plan_frame("b")
+        np.testing.assert_allclose(first, [[.2, .2, 0, 0]])
+        np.testing.assert_allclose(second, [[.2, .1, 0, 0]])     # .75 * .2 + .25 * -.2
+        noises = [c.args[2] for c in inner.plan_frame.call_args_list]
+        self.assertIs(noises[0], noises[1])                       # the same draw on every frame
+        steady.reset(3)
+        torch.testing.assert_close(steady.noise, noises[0])       # the same seed gives the same draw
+        self.assertIsNone(steady.previous)
+        self.assertIsNone(SteadyPolicy(inner, noise="fresh").noise)
 
     def test_stale_command_lands_and_disarms(self):
         updates = Queue()
@@ -356,6 +378,14 @@ class PolicyTests(unittest.TestCase):
                 self.assertEqual(handler.call_args.args[0].land_after_m, 1)
             main(["replay", "--checkpoint", "example.pt", "--full-trial"])
             self.assertIsNone(offline.call_args.args[0].land_after_m)
+
+    def test_live_eval_out_numbers_each_flight(self):
+        parent = self.root / "live"
+        self.assertEqual(next_run_dir(parent), parent / "run_01")  # parent need not exist yet
+        for name in ("run_01", "run_03", "run_x", "notes"):
+            (parent / name).mkdir(parents=True)
+        (parent / "run_07").touch()  # a stray file is not a run
+        self.assertEqual(next_run_dir(parent), parent / "run_04")
 
     def test_landing_starts_at_305_cm_from_hover(self):
         self.assertEqual(DEFAULT_LANDING_DISTANCE_M, 305 / 100)
