@@ -1,0 +1,37 @@
+{
+  "mode": "live_closed_loop",
+  "checkpoint": "runs/sweeps/clean68/dino-4x8-aug1.0/best.pt",
+  "checkpoint_sha256": "5881c47dae28c3d7f3ea9a6be0f3326fef5396777eb90f11c3c2be6d79364a72",
+  "action_keys": [
+    "vx",
+    "vy",
+    "vz",
+    "yaw_rate"
+  ],
+  "position_keys": [
+    "x",
+    "y",
+    "z"
+  ],
+  "land_after_m": 3.05,
+  "crop_top": 110,
+  "minimum_heading_speed_mps": 0.01,
+  "navigation_origin_m": [
+    -0.005059690680354834,
+    -0.08467554301023483,
+    0.5517447590827942
+  ],
+  "decisions": 221,
+  "pose_samples": 548,
+  "missing_camera_frames": 0,
+  "navigation_end": {
+    "event": "navigation_end",
+    "t_s": 36.04381299999659,
+    "reason": "distance",
+    "forward_m": 3.0527903749607503
+  },
+  "landing_call_returned": true,
+  "disarm_request_returned": true,
+  "error": null,
+  "recording_error": null
+}

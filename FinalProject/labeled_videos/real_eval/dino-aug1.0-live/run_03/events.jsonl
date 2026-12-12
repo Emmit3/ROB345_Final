@@ -1,0 +1,4 @@
+{"event": "navigation_start", "t_s": 31.946812400001363, "origin_x_m": 0.07459821552038193}
+{"event": "navigation_end", "t_s": 46.89279499999975, "reason": "distance", "forward_m": 3.0560225024819374}
+{"event": "landing_returned", "t_s": 49.396831900001416}
+{"event": "disarm_requested", "t_s": 49.39773000000059}
