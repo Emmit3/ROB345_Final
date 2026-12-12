@@ -201,6 +201,8 @@ def episode(mujoco, model, renderer, policy, layout, seed, target, seconds, writ
     data.qpos[2] = .5  # The policy takes over after takeoff and stabilized hover.
     if hasattr(policy, "reset"):
         policy.reset(seed)
+    if hasattr(policy, "set_clock"):
+        policy.set_clock(lambda: float(data.time))   # plans are timed in simulated seconds
     mujoco.mj_forward(model, data)
     generator = torch.Generator().manual_seed(seed)
     goal = ForwardDistance(target, start_x=float(data.qpos[0]))

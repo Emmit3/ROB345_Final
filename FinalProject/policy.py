@@ -1,5 +1,7 @@
 """Load a flow policy and produce physical Crazyflie commands from camera images."""
 
+import time
+
 import numpy as np
 import torch
 
@@ -66,13 +68,31 @@ class SteadyPolicy:
     (0.7 at 20 Hz is a time constant of about 0.14 s).
     """
 
-    def __init__(self, policy, smoothing=0.7, noise="fixed"):
+    """
+    With `execute` set (models that predict a plan, horizon > 1) the wrapper instead commits to each
+    plan: it returns the step of the current plan that matches the time since it was made, and only
+    runs the model again once `execute` steps have been used (receding horizon, as in Diffusion Policy).
+    `skip` drops the first plan steps to cover the delay between the camera frame and the command.
+    No output smoothing is applied in this mode: averaging two plans can blend a left and a right dodge.
+    """
+
+    def __init__(self, policy, smoothing=0.7, noise="fixed", execute=None, skip=0, rate=20.0,
+                 clock=time.perf_counter):
         if not 0 <= smoothing < 1:
             raise ValueError("smoothing must be in [0, 1)")
         if noise not in ("fixed", "fresh"):
             raise ValueError("noise must be 'fixed' or 'fresh'")
+        horizon = policy.model.horizon
+        if execute is not None and not (1 <= execute and 0 <= skip and skip + execute <= horizon):
+            raise ValueError(f"need 1 <= execute and skip + execute <= horizon ({horizon})")
         self.policy, self.smoothing, self.noise_mode = policy, smoothing, noise
+        self.execute, self.skip, self.rate, self.clock = execute, skip, rate, clock
         self.generator = self.noise = self.previous = None     # drawn by reset(), or on the first frame
+        self.plan = self.plan_time = None
+
+    def set_clock(self, clock):
+        """Use another time source, e.g. simulated time."""
+        self.clock = clock
 
     def __getattr__(self, name):
         return getattr(self.policy, name)
@@ -83,11 +103,20 @@ class SteadyPolicy:
         self.noise = None
         if self.noise_mode == "fixed":
             self.noise = torch.randn((1, self.policy.model.horizon, 2), generator=self.generator)
-        self.previous = None
+        self.previous = self.plan = self.plan_time = None
+
+    def _plan_step(self, now):
+        return self.skip + int((now - self.plan_time) * self.rate + 1e-6)
 
     def plan_frame(self, frame_bgr, generator=None):
         if self.generator is None:
             self.reset(self.policy.seed)
+        if self.execute is not None:
+            now = self.clock()
+            if self.plan is None or self._plan_step(now) >= self.skip + self.execute:
+                self.plan = self.policy.plan_frame(frame_bgr, generator or self.generator, self.noise)
+                self.plan_time = now
+            return self.plan[min(self._plan_step(now), len(self.plan) - 1):]
         plan = self.policy.plan_frame(frame_bgr, generator or self.generator, self.noise)
         if self.previous is not None:
             plan = self.smoothing * self.previous + (1 - self.smoothing) * plan

@@ -365,8 +365,9 @@ class PolicyTests(unittest.TestCase):
             plan.assert_not_called()
 
     def test_player_modes_default_to_distance_landing(self):
-        with patch("player.FlowMatchingPolicy.from_checkpoint"), patch("player.replay") as offline, \
+        with patch("player.FlowMatchingPolicy.from_checkpoint") as load, patch("player.replay") as offline, \
                 patch("simulation.run_simulation") as simulated, patch("player.live") as flight:
+            load.return_value.model.horizon = 1
             for mode, handler, extra in (("replay", offline, []), ("sim", simulated, []),
                                          ("live", flight, ["--group", "1"])):
                 args = [mode, "--checkpoint", "example.pt", *extra]
@@ -379,6 +380,51 @@ class PolicyTests(unittest.TestCase):
             main(["replay", "--checkpoint", "example.pt", "--full-trial"])
             self.assertIsNone(offline.call_args.args[0].land_after_m)
 
+    def test_steady_policy_commits_to_each_plan(self):
+        inner = Mock(seed=0)
+        inner.model.horizon = 8
+        plans = [np.arange(8.)[:, None] * [1, 0, 0, 0], 100 + np.arange(8.)[:, None] * [1, 0, 0, 0]]
+        inner.plan_frame.side_effect = plans
+        now = [0.0]
+        steady = SteadyPolicy(inner, smoothing=0, execute=3, skip=1, rate=20, clock=lambda: now[0])
+        used = []
+        for tick in range(6):
+            now[0] = tick / 20
+            used.append(steady.plan_frame("frame")[0][0])
+        # Steps 1-3 of the first plan (step 0 is skipped for latency), then steps 1-3 of the second.
+        self.assertEqual(used, [1, 2, 3, 101, 102, 103])
+        self.assertEqual(inner.plan_frame.call_count, 2)
+        steady.reset(0)
+        self.assertIsNone(steady.plan)
+        with self.assertRaises(ValueError):
+            SteadyPolicy(inner, execute=8, skip=1)        # would run past the end of the plan
+
+    def test_label_lag_shifts_commands_earlier(self):
+        plain = CrazyflieILDataset(self.data, trial_numbers=[1], trim_idle=False, verbose=False)
+        lagged = CrazyflieILDataset(self.data, trial_numbers=[1], trim_idle=False, verbose=False, label_lag=2)
+        original = [e["action"] for e in plain.trials[0]["data_log"]]
+        shifted = [e["action"] for e in lagged.trials[0]["data_log"]]
+        self.assertEqual(shifted[:-2], original[2:])
+        self.assertEqual(shifted[-2:], [original[-1]] * 2)
+
+    def test_key_change_weights_and_weight_average(self):
+        from train import WeightEMA, key_change_weights
+        dataset = CrazyflieILDataset(self.data, trial_numbers=[1], trim_idle=False, verbose=False)
+        weights = key_change_weights(dataset, radius=0, weight=3.0)
+        lateral = [e["action"][1] for e in dataset.trials[0]["data_log"]]
+        expected = [3.0 if i > 0 and lateral[i] != lateral[i - 1] else 1.0 for _, i in dataset.samples]
+        self.assertEqual(weights.tolist(), expected)
+        layer = torch.nn.Linear(1, 1, bias=False)
+        torch.nn.init.zeros_(layer.weight)
+        ema = WeightEMA(layer, max_decay=0.5)
+        with torch.no_grad():
+            layer.weight.fill_(1.0)
+        ema.update()                                      # decay min(0.5, 2/11) = 2/11
+        self.assertAlmostEqual(ema.shadow["weight"].item(), 9 / 11, places=6)
+        with ema.applied():
+            self.assertAlmostEqual(layer.weight.item(), 9 / 11, places=6)
+        self.assertEqual(layer.weight.item(), 1.0)        # raw weights restored for training
+
     def test_live_eval_out_numbers_each_flight(self):
         parent = self.root / "live"
         self.assertEqual(next_run_dir(parent), parent / "run_01")  # parent need not exist yet
@@ -386,6 +432,37 @@ class PolicyTests(unittest.TestCase):
             (parent / name).mkdir(parents=True)
         (parent / "run_07").touch()  # a stray file is not a run
         self.assertEqual(next_run_dir(parent), parent / "run_04")
+
+    def test_flight_results_scores_only_marked_flown_runs(self):
+        from flight_results import flight_row, mark, wilson
+        def flight(name, events, end=None):
+            run = self.root / "eval" / name
+            run.mkdir(parents=True)
+            (run / "summary.json").write_text(json.dumps(dict(
+                mode="live_closed_loop", checkpoint="runs/x/m/best.pt", navigation_origin_m=[0, 0, .5],
+                navigation_end=end)))
+            (run / "events.jsonl").write_text("".join(json.dumps(e) + "\n" for e in events))
+            (run / "telemetry.jsonl").write_text(json.dumps(dict(t_s=2, position_m=[1, -.3, .5])) + "\n")
+            return run
+        start = dict(event="navigation_start", t_s=1)
+        done = dict(event="navigation_end", t_s=11, reason="distance", forward_m=3.06)
+        crashed = flight("run_01", [])
+        clean, hit = flight("run_02", [start, done], done), flight("run_03", [start, done], done)
+        self.assertEqual(flight_row(crashed)["end"], "not flown")
+        self.assertIsNone(flight_row(clean)["success"])          # unmarked flights are not scored
+        with redirect_stdout(StringIO()):
+            mark(clean, "slalom", 0, False, None)
+            mark(hit, "slalom", 1, False, None)
+            mark(crashed, "slalom", 0, False, None)
+        row = flight_row(clean)
+        self.assertTrue(row["success"])
+        self.assertAlmostEqual(row["lateral"], .3)
+        self.assertAlmostEqual(row["seconds"], 10)
+        self.assertFalse(flight_row(hit)["success"])             # reached the line but touched a pole
+        self.assertIsNone(flight_row(crashed)["success"])        # never took off, even when marked
+        low, high = wilson(4, 5)
+        self.assertAlmostEqual(low, .376, places=3)
+        self.assertAlmostEqual(high, .964, places=3)
 
     def test_landing_starts_at_305_cm_from_hover(self):
         self.assertEqual(DEFAULT_LANDING_DISTANCE_M, 305 / 100)

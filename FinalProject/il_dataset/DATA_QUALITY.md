@@ -1,11 +1,26 @@
-# Dataset quality: do not train on trials 69–80
+# Dataset quality
 
-**Status (2026-12-09):** trials **69–80** were **deleted** from `il_dataset/`. Trials
-**01–68** are clean. [`quarantine.json`](quarantine.json) records the scan that flagged them.
-To inspect the removed trials, restore them with `git checkout 798644a1 -- il_dataset/trial_69`
-(and so on). Don't train on them.
+**Status (2026-12-12):** all **91** trials in `il_dataset/` are clean. Trials **69–91** are new
+**red-pole** demos recorded on 2026-12-12 (crop 110, receiver on its normal video screen). They
+**reuse the numbers 69–80** of the deleted pink-pole trials described below; they are different
+flights. [`quarantine.json`](quarantine.json) was regenerated over all 91 trials and quarantines none.
 
-## What is wrong with trials 69–80
+- Train with [`split_clean91.json`](split_clean91.json): the `split_clean68.json` assignments for
+  trials 1–68, plus red trials 72, 80, 88 in val, 75, 83, 91 in test and the other 17 in train
+  (71 train, 10 val, 10 test).
+- Red-pole masks for 69–91 come from the HSV `red` preset in `augmentation/augment.py`
+  (`python augment.py masks <trial dirs> --color red`), not from SAM. They were checked by eye on
+  sample frames, including close-up, pink-tinted and shaded poles.
+- `check_overlay.py` flags 0–11 frames per red trial. These are close-ups of the lime/yellow end
+  wall during landing and single-frame analog glitches, not the receiver overlay. They stay in.
+
+## Old pink-pole trials 69–80 (deleted 2026-12-09)
+
+Trials **69–80** from commit `061d0e43` were **deleted** from `il_dataset/`. To inspect them, restore
+them with `git checkout 798644a1 -- il_dataset/trial_69` (and so on). Don't train on them. Restoring
+them now would overwrite the new red trials with the same numbers.
+
+## What was wrong with the old trials 69–80
 
 The 12 pink-pole flights added in commit `061d0e43` ("New Videos", 2026-12-05) were recorded
 while the 5.8 GHz receiver was on its **frequency-scan / band-calibration screen**. The receiver
@@ -54,11 +69,11 @@ trials 1–68 (54 train, 7 val, 7 test):
 python train.py --split il_dataset/split_clean68.json --encoder dinov2 --epochs 6 --workers 2 --out runs/flow-clean68
 ```
 
-`checkpoints/flow-real80/split.json` still lists 69–80 and no longer loads.
+Do not use `checkpoints/flow-real80/split.json`: its trials 69–80 are the old pink flights, and
+those numbers now load the new red trials instead.
 
-To recover pink-pole data, re-fly those layouts with the receiver on its normal video screen and
-number them from trial 69. Before you copy a new demo into `il_dataset/`, run `python check_overlay.py <demo folder>
---no-write`.
+Before you copy a new demo into `il_dataset/`, run `python check_overlay.py <demo folder> --no-write`,
+then cache its pole masks.
 
 ## Minor: isolated analog glitch frames (kept)
 

@@ -308,8 +308,14 @@ def main(argv=None):
     for mode in (simulation, flight):
         mode.add_argument("--noise", choices=("fixed", "fresh"), default="fresh",
                           help="fixed: one sampler noise draw per flight, so the same view gives the same command")
-        mode.add_argument("--smoothing", type=float, default=0.7,
-                          help="Share of the previous command kept each frame (0 disables; 0.7 is about 0.14 s)")
+        mode.add_argument("--smoothing", type=float,
+                          help="Share of the previous command kept each frame (0 disables; 0.7 is about 0.14 s). "
+                               "Default 0.7 for one-command models, 0 for plan models")
+        mode.add_argument("--execute-steps", type=int,
+                          help="Plan models: commands used from each plan before re-planning (default 4)")
+        mode.add_argument("--skip-steps", type=int, default=1,
+                          help="Plan models: leading plan steps dropped to cover camera-to-command delay "
+                               "(default 1, i.e. 50 ms at 20 Hz)")
     simulation.add_argument("--episodes", type=int, default=3, help="Policy noise seeds per layout")
     simulation.add_argument("--seed", type=int, default=0)
     simulation.add_argument("--seconds", type=float, default=DEFAULT_NAVIGATION_SECONDS,
@@ -338,9 +344,20 @@ def main(argv=None):
         parser.error("simulation episodes and duration must be positive")
     policy = FlowMatchingPolicy.from_checkpoint(args.checkpoint, args.device)
     if args.mode in ("sim", "live"):
+        planned = policy.model.horizon > 1
+        if args.execute_steps is None and planned:
+            args.execute_steps = 4
+        if args.smoothing is None:
+            args.smoothing = 0.0 if planned else 0.7
         if not 0 <= args.smoothing < 1:
             parser.error("--smoothing must be in [0, 1)")
-        policy = SteadyPolicy(policy, args.smoothing, args.noise)
+        if args.execute_steps is not None and not planned:
+            parser.error("--execute-steps needs a checkpoint trained with --horizon > 1")
+        try:
+            policy = SteadyPolicy(policy, args.smoothing, args.noise, execute=args.execute_steps,
+                                  skip=args.skip_steps if planned else 0)
+        except ValueError as error:
+            parser.error(str(error))
     if args.mode == "replay":
         replay(args, policy)
     elif args.mode == "sim":

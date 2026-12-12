@@ -168,6 +168,7 @@ class CrazyflieILDataset(Dataset):
         verbose: bool = True,
         action_horizon: Optional[int] = None,
         mask_augment: float = 0.0,
+        label_lag: int = 0,
     ):
         """
         Args:
@@ -192,7 +193,14 @@ class CrazyflieILDataset(Dataset):
                    the observed image. Complete windows stay inside a single trial.
             mask_augment: Probability of applying masked pole and camera augmentation
                    in place of the standard affine and color jitter, for training.
+            label_lag: Pilot reaction delay in frames. Each image is labelled with the
+                   key the pilot was pressing `label_lag` frames later, so the policy
+                   learns to act when the situation appears rather than when the pilot
+                   reacted. The last frames of a trial keep the trial's final command.
         """
+        if label_lag < 0:
+            raise ValueError("label_lag must be nonnegative")
+        self.label_lag = label_lag
         self.data_dir = Path(data_dir)
         self.image_size = tuple(image_size)
         self.normalize_states = normalize_states
@@ -274,6 +282,10 @@ class CrazyflieILDataset(Dataset):
             return None
         data_log = json.loads(data_log_path.read_text(encoding='utf-8'))
         metadata = json.loads(metadata_path.read_text(encoding='utf-8'))
+        if self.label_lag:
+            recorded = [entry['action'] for entry in data_log]
+            for i, entry in enumerate(data_log):
+                entry['action'] = recorded[min(i + self.label_lag, len(recorded) - 1)]
 
         recorded_crop = metadata.get('crop_top')
         if recorded_crop is None:
@@ -417,6 +429,7 @@ def create_dataloaders(
     action_horizon: Optional[int] = None,
     persistent_workers: bool = True,
     mask_augment: float = 0.0,
+    label_lag: int = 0,
 ) -> Tuple[DataLoader, DataLoader]:
     """
     Train (augmented) and validation dataloaders. With no trial lists given,
@@ -435,7 +448,8 @@ def create_dataloaders(
         print(f"Auto-split: train trials {train_trials}, val trials {val_trials}")
 
     common = dict(data_dir=data_dir, image_size=image_size, normalize_states=normalize_states,
-                  normalize_actions=normalize_actions, trim_idle=trim_idle, crop_top=crop_top)
+                  normalize_actions=normalize_actions, trim_idle=trim_idle, crop_top=crop_top,
+                  label_lag=label_lag)
     # Action set from every trial in both splits, so validation can't contain
     # an action the classifier has no output for.
     all_actions = [CrazyflieILDataset(trial_numbers=trials, verbose=False, **common).all_actions()

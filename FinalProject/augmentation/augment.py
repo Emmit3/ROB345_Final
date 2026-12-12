@@ -30,6 +30,9 @@ import numpy as np
 POLE_COLORS = {
     "blue": [((95, 80, 40), (130, 255, 255))],
     "pink": [((140, 60, 100), (179, 255, 255))],
+    # Red/salmon poles (trials 69-91, 2026-12-12) measure H 160-179 and 0-6, S 100-170, V 115-230
+    # (pinker and darker when close or shaded); red wraps hue 0. Turf is H ~45-53, the lime wall ~35.
+    "red": [((0, 70, 80), (12, 255, 255)), ((155, 70, 80), (179, 255, 255))],
 }
 
 

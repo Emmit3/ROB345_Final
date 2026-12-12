@@ -2,20 +2,7 @@
   "reason": "receiver frequency-scan overlay burned into the camera frames; see DATA_QUALITY.md",
   "yellow_threshold": 0.03,
   "trial_threshold": 0.05,
-  "quarantined_trials": [
-    69,
-    70,
-    71,
-    72,
-    73,
-    74,
-    75,
-    76,
-    77,
-    78,
-    79,
-    80
-  ],
+  "quarantined_trials": [],
   "per_trial": [
     {
       "trial": "trial_01",
@@ -631,111 +618,210 @@
     },
     {
       "trial": "trial_69",
-      "frames": 353,
-      "flagged_frames": 353,
-      "flagged_share": 1.0,
+      "frames": 246,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
       "unreadable_frames": [],
-      "first_flagged": "frame_000000.jpg",
-      "quarantine": true
+      "first_flagged": null,
+      "quarantine": false
     },
     {
       "trial": "trial_70",
-      "frames": 257,
-      "flagged_frames": 257,
-      "flagged_share": 1.0,
+      "frames": 269,
+      "flagged_frames": 5,
+      "flagged_share": 0.0186,
       "unreadable_frames": [],
-      "first_flagged": "frame_000000.jpg",
-      "quarantine": true
+      "first_flagged": "frame_000225.jpg",
+      "quarantine": false
     },
     {
       "trial": "trial_71",
-      "frames": 302,
-      "flagged_frames": 302,
-      "flagged_share": 1.0,
+      "frames": 272,
+      "flagged_frames": 2,
+      "flagged_share": 0.0074,
       "unreadable_frames": [],
-      "first_flagged": "frame_000000.jpg",
-      "quarantine": true
+      "first_flagged": "frame_000262.jpg",
+      "quarantine": false
     },
     {
       "trial": "trial_72",
-      "frames": 281,
-      "flagged_frames": 281,
-      "flagged_share": 1.0,
+      "frames": 308,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
       "unreadable_frames": [],
-      "first_flagged": "frame_000000.jpg",
-      "quarantine": true
+      "first_flagged": null,
+      "quarantine": false
     },
     {
       "trial": "trial_73",
-      "frames": 243,
-      "flagged_frames": 243,
-      "flagged_share": 1.0,
+      "frames": 270,
+      "flagged_frames": 7,
+      "flagged_share": 0.0259,
       "unreadable_frames": [],
-      "first_flagged": "frame_000000.jpg",
-      "quarantine": true
+      "first_flagged": "frame_000197.jpg",
+      "quarantine": false
     },
     {
       "trial": "trial_74",
-      "frames": 282,
-      "flagged_frames": 282,
-      "flagged_share": 1.0,
+      "frames": 257,
+      "flagged_frames": 3,
+      "flagged_share": 0.0117,
       "unreadable_frames": [],
-      "first_flagged": "frame_000000.jpg",
-      "quarantine": true
+      "first_flagged": "frame_000161.jpg",
+      "quarantine": false
     },
     {
       "trial": "trial_75",
-      "frames": 252,
-      "flagged_frames": 252,
-      "flagged_share": 1.0,
+      "frames": 238,
+      "flagged_frames": 5,
+      "flagged_share": 0.021,
       "unreadable_frames": [],
-      "first_flagged": "frame_000000.jpg",
-      "quarantine": true
+      "first_flagged": "frame_000150.jpg",
+      "quarantine": false
     },
     {
       "trial": "trial_76",
-      "frames": 323,
-      "flagged_frames": 323,
-      "flagged_share": 1.0,
+      "frames": 284,
+      "flagged_frames": 3,
+      "flagged_share": 0.0106,
       "unreadable_frames": [],
-      "first_flagged": "frame_000000.jpg",
-      "quarantine": true
+      "first_flagged": "frame_000143.jpg",
+      "quarantine": false
     },
     {
       "trial": "trial_77",
-      "frames": 259,
-      "flagged_frames": 259,
-      "flagged_share": 1.0,
+      "frames": 290,
+      "flagged_frames": 6,
+      "flagged_share": 0.0207,
       "unreadable_frames": [],
-      "first_flagged": "frame_000000.jpg",
-      "quarantine": true
+      "first_flagged": "frame_000162.jpg",
+      "quarantine": false
     },
     {
       "trial": "trial_78",
-      "frames": 318,
-      "flagged_frames": 318,
-      "flagged_share": 1.0,
+      "frames": 295,
+      "flagged_frames": 1,
+      "flagged_share": 0.0034,
       "unreadable_frames": [],
-      "first_flagged": "frame_000000.jpg",
-      "quarantine": true
+      "first_flagged": "frame_000178.jpg",
+      "quarantine": false
     },
     {
       "trial": "trial_79",
-      "frames": 272,
-      "flagged_frames": 272,
-      "flagged_share": 1.0,
+      "frames": 299,
+      "flagged_frames": 8,
+      "flagged_share": 0.0268,
       "unreadable_frames": [],
-      "first_flagged": "frame_000000.jpg",
-      "quarantine": true
+      "first_flagged": "frame_000176.jpg",
+      "quarantine": false
     },
     {
       "trial": "trial_80",
-      "frames": 335,
-      "flagged_frames": 335,
-      "flagged_share": 1.0,
+      "frames": 252,
+      "flagged_frames": 11,
+      "flagged_share": 0.0437,
       "unreadable_frames": [],
-      "first_flagged": "frame_000000.jpg",
-      "quarantine": true
+      "first_flagged": "frame_000125.jpg",
+      "quarantine": false
+    },
+    {
+      "trial": "trial_81",
+      "frames": 283,
+      "flagged_frames": 7,
+      "flagged_share": 0.0247,
+      "unreadable_frames": [],
+      "first_flagged": "frame_000136.jpg",
+      "quarantine": false
+    },
+    {
+      "trial": "trial_82",
+      "frames": 345,
+      "flagged_frames": 10,
+      "flagged_share": 0.029,
+      "unreadable_frames": [],
+      "first_flagged": "frame_000220.jpg",
+      "quarantine": false
+    },
+    {
+      "trial": "trial_83",
+      "frames": 304,
+      "flagged_frames": 7,
+      "flagged_share": 0.023,
+      "unreadable_frames": [],
+      "first_flagged": "frame_000143.jpg",
+      "quarantine": false
+    },
+    {
+      "trial": "trial_84",
+      "frames": 301,
+      "flagged_frames": 8,
+      "flagged_share": 0.0266,
+      "unreadable_frames": [],
+      "first_flagged": "frame_000168.jpg",
+      "quarantine": false
+    },
+    {
+      "trial": "trial_85",
+      "frames": 282,
+      "flagged_frames": 5,
+      "flagged_share": 0.0177,
+      "unreadable_frames": [],
+      "first_flagged": "frame_000206.jpg",
+      "quarantine": false
+    },
+    {
+      "trial": "trial_86",
+      "frames": 383,
+      "flagged_frames": 3,
+      "flagged_share": 0.0078,
+      "unreadable_frames": [],
+      "first_flagged": "frame_000286.jpg",
+      "quarantine": false
+    },
+    {
+      "trial": "trial_87",
+      "frames": 272,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_88",
+      "frames": 317,
+      "flagged_frames": 5,
+      "flagged_share": 0.0158,
+      "unreadable_frames": [],
+      "first_flagged": "frame_000187.jpg",
+      "quarantine": false
+    },
+    {
+      "trial": "trial_89",
+      "frames": 307,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
+    },
+    {
+      "trial": "trial_90",
+      "frames": 346,
+      "flagged_frames": 8,
+      "flagged_share": 0.0231,
+      "unreadable_frames": [],
+      "first_flagged": "frame_000273.jpg",
+      "quarantine": false
+    },
+    {
+      "trial": "trial_91",
+      "frames": 275,
+      "flagged_frames": 0,
+      "flagged_share": 0.0,
+      "unreadable_frames": [],
+      "first_flagged": null,
+      "quarantine": false
     }
   ]
 }

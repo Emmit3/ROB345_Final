@@ -129,9 +129,17 @@ class GPUFrames:
     def normalize(self, images01):
         return (images01 - self.mean) / self.std
 
-    def batches(self, batch_size, shuffle=False, generator=None, augment=None, cpu_labels=False):
-        order = (torch.randperm(len(self), generator=generator) if shuffle else torch.arange(len(self)))
+    def batches(self, batch_size, shuffle=False, generator=None, augment=None, cpu_labels=False,
+                weights=None, drop_last=False):
+        """weights: per-sample draw weights (CPU tensor); an epoch then draws len(self) samples with
+        replacement in proportion to them. drop_last skips a final batch smaller than batch_size."""
+        if weights is not None:
+            order = torch.multinomial(weights, len(self), replacement=True, generator=generator)
+        else:
+            order = (torch.randperm(len(self), generator=generator) if shuffle else torch.arange(len(self)))
         for start in range(0, len(self), batch_size):
+            if drop_last and start + batch_size > len(self):
+                break
             idx = order[start:start + batch_size].to(self.device)
             frames = self.frame_index[idx]
             images = self.images[frames]
