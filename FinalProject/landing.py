@@ -88,7 +88,7 @@ class LiveDistance:
 
 
 @contextmanager
-def position_log(cf, target_m, rate, max_age, observe_pose=None):
+def position_log(cf, target_m, rate, max_age, observe_pose=None, observe_xy=None):
     if target_m is None:
         yield None
         return
@@ -98,8 +98,9 @@ def position_log(cf, target_m, rate, max_age, observe_pose=None):
     position = LiveDistance(target_m, max_age)
     config = LogConfig(name="CourseDistance", period_in_ms=round(1000 / rate))
     config.add_variable("stateEstimate.x", "float")
-    if observe_pose is not None:
+    if observe_pose is not None or observe_xy is not None:
         config.add_variable("stateEstimate.y", "float")
+    if observe_pose is not None:
         config.add_variable("stateEstimate.z", "float")
         config.add_variable("stateEstimate.vx", "float")
         config.add_variable("stateEstimate.vy", "float")
@@ -109,6 +110,8 @@ def position_log(cf, target_m, rate, max_age, observe_pose=None):
     def receive(timestamp, data, config):
         arrival = time.perf_counter()
         position.update(data["stateEstimate.x"])
+        if observe_xy is not None:
+            observe_xy(data["stateEstimate.x"], data["stateEstimate.y"])
         if observe_pose is not None:
             observe_pose(arrival, timestamp, tuple(data[f"stateEstimate.{axis}"] for axis in "xyz"),
                          (data["stateEstimate.vx"], data["stateEstimate.vy"]), data["stabilizer.yaw"])

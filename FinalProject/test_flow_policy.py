@@ -399,6 +399,21 @@ class PolicyTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             SteadyPolicy(inner, execute=8, skip=1)        # would run past the end of the plan
 
+    def test_decisive_plan_commits_to_a_full_dodge(self):
+        from policy import decisive_plan
+        def plans(*lateral):                       # one-step plans with these vy values
+            return np.array([[[.2, vy, 0, 0]] for vy in lateral])
+        plan, side = decisive_plan(plans(.02, .08, .15, .2, -.1, 0, .01, -.03), support=2)
+        self.assertEqual((side, plan[0][1]), (+1, .2))           # 3 vote left: fly the strongest left
+        plan, side = decisive_plan(plans(.1, .12, -.15, -.2, -.18, 0, 0, 0), committed=+1, support=2)
+        self.assertEqual((side, plan[0][1]), (+1, .12))          # right has more votes, left still backed
+        plan, side = decisive_plan(plans(.1, -.15, -.2, -.18, 0, 0, 0, 0), committed=+1, support=2)
+        self.assertEqual((side, plan[0][1]), (-1, -.2))          # left lost its support: switch
+        plan, side = decisive_plan(plans(.06, .01, -.02, 0, -.04, .03, 0, -.01), support=2)
+        self.assertEqual((side, plan[0][1]), (None, 0))          # nothing to dodge: straightest sample
+        plan, side = decisive_plan(plans(.08, .1, .2, .15, -.1, 0, 0, 0))
+        self.assertEqual((side, plan[0][1]), (None, 0))          # default needs 5 of 8: 4 is not enough
+
     def test_label_lag_shifts_commands_earlier(self):
         plain = CrazyflieILDataset(self.data, trial_numbers=[1], trim_idle=False, verbose=False)
         lagged = CrazyflieILDataset(self.data, trial_numbers=[1], trim_idle=False, verbose=False, label_lag=2)

@@ -193,10 +193,32 @@ def armed_flight(platform, motion, height, speed, event=None):
             motion.land(velocity=speed)
             if event:
                 event("landing_returned")
+        except KeyboardInterrupt:      # a second Ctrl-C during the descent: cut the motors now
+            print("Second Ctrl-C during landing: stopping the motors.")
+            if event:
+                event("landing_interrupted")
         finally:
+            release_setpoints(motion)
             platform.send_arming_request(False)
             if event:
                 event("disarm_requested")
+
+
+def release_setpoints(motion):
+    """MotionCommander streams hover setpoints from a non-daemon thread that only a completed land() stops.
+    If landing was cut short, stop it here, or it keeps the program from exiting."""
+    thread = getattr(motion, "_thread", None)
+    if not isinstance(thread, Thread):      # land() finished (it clears _thread), or nothing was started
+        return
+    if thread.is_alive():
+        thread._queue.put(thread.TERMINATE_EVENT)
+        thread.join(timeout=1)
+    motion._thread = None
+    motion._is_flying = False
+    try:
+        motion._cf.commander.send_stop_setpoint()
+    except Exception:
+        pass
 
 
 def next_run_dir(parent):
@@ -212,8 +234,15 @@ def live(args, policy):
         directory = next_run_dir(args.eval_out)
         print(f"Recording this flight to {directory}")
         recording = FlightLog(directory, args.checkpoint, args.land_after_m, policy.stats["crop_top"])
-    with recording as evaluation:
-        fly(args, policy, evaluation)
+    try:
+        with recording as evaluation:
+            fly(args, policy, evaluation)
+    finally:
+        trace = getattr(policy, "trace", None)
+        if trace and getattr(args, "eval_out", None):
+            (directory / "policy_trace.jsonl").write_text("".join(json.dumps(r, default=float) + "\n" for r in trace))
+            (directory / "policy_config.json").write_text(json.dumps(
+                {k: getattr(args, k, None) for k in ("rule_only", "commit", "guard", "cbf", "clearance", "color")}))
 
 
 def fly(args, policy, evaluation):
@@ -236,7 +265,8 @@ def fly(args, policy, evaluation):
             motion = MotionCommander(scf)
             arming = getattr(scf.cf, "supervisor", scf.cf.platform)
             with position_log(scf.cf, args.land_after_m, CONTROL_RATE_HZ, args.frame_timeout,
-                              observe_pose=evaluation.pose if evaluation else None) as distance:
+                              observe_pose=evaluation.pose if evaluation else None,
+                              observe_xy=getattr(policy, "observe_xy", None)) as distance:
                 if distance is not None:
                     print(f"Controlled landing after {args.land_after_m:g} m forward.")
                 input("Camera ready. Press Enter to take off. Ctrl-C lands during flight. ")
@@ -252,6 +282,8 @@ def fly(args, policy, evaluation):
                     try:
                         if distance is not None:
                             origin_x = distance.begin()
+                            if hasattr(policy, "begin"):
+                                policy.begin()
                             if evaluation:
                                 evaluation.begin(origin_x)
                         crossing = drive(motion, updates, args.seconds, CONTROL_RATE_HZ, args.frame_timeout,
@@ -313,6 +345,9 @@ def main(argv=None):
                                "Default 0.7 for one-command models, 0 for plan models")
         mode.add_argument("--execute-steps", type=int,
                           help="Plan models: commands used from each plan before re-planning (default 4)")
+        mode.add_argument("--samples", type=int, default=1,
+                          help="Plans sampled per model call; >1 flies the most decisive plan on the side most "
+                               "samples choose and keeps that side while samples back it (default 1)")
         mode.add_argument("--skip-steps", type=int, default=1,
                           help="Plan models: leading plan steps dropped to cover camera-to-command delay "
                                "(default 1, i.e. 50 ms at 20 Hz)")
@@ -323,6 +358,15 @@ def main(argv=None):
     simulation.add_argument("--video", action="store_true", help="Record the first seed of each layout")
     simulation.add_argument("--video-dir", type=Path, help="Output directory for simulation videos")
     simulation.add_argument("--results", type=Path, help="Save per-episode JSON results")
+    flight.add_argument("--pole-flow", action="store_true",
+                        help="--checkpoint is a pole_flow.py model: rule picks the side, flow model flies it")
+    flight.add_argument("--color", default="red", help="Pole colour for --pole-flow masks (default red)")
+    flight.add_argument("--guard", action="store_true", help="--pole-flow: rule overrides timid dodges")
+    flight.add_argument("--commit", action="store_true",
+                        help="--pole-flow: never slide against the rule's side; hold the side between close poles")
+    flight.add_argument("--rule-only", action="store_true", help="--pole-flow: fly the rule policy alone")
+    flight.add_argument("--cbf", action="store_true", help="--pole-flow: CBF safety filter with pole memory")
+    flight.add_argument("--clearance", type=float, default=0.15, help="--cbf guard-to-pole clearance in metres")
     source = flight.add_mutually_exclusive_group()
     source.add_argument("--camera", type=int, default=0)
     source.add_argument("--stream-url", help="Raw 640x480 multipart MJPEG receiver URL")
@@ -342,20 +386,42 @@ def main(argv=None):
         parser.error("batch size must be positive")
     if args.mode == "sim" and (args.episodes < 1 or not math.isfinite(args.seconds) or args.seconds <= 0):
         parser.error("simulation episodes and duration must be positive")
+    if getattr(args, "pole_flow", False):
+        if args.land_after_m is None:
+            parser.error("--pole-flow needs the position log, so it cannot run without --land-after-m")
+        from pole_flow import LivePoleFlow, PoleFlowPolicy
+        from keyboard_control_IL import CONTROL_RATE_HZ
+        if args.rule_only:
+            from rule_policy import RulePolicy
+            inner = RulePolicy(color=args.color)
+            inner.stats = {"crop_top": 110}
+        else:
+            inner = PoleFlowPolicy(args.checkpoint, color=args.color, guard=args.guard, device=args.device,
+                                   samples=args.samples, commit=args.commit)
+        if args.cbf:
+            from safety_filter import SafePolicy
+            inner = SafePolicy(inner, color=args.color, clearance=args.clearance)
+        policy = LivePoleFlow(inner, rate=CONTROL_RATE_HZ)
+        try:
+            live(args, policy)
+        except KeyboardInterrupt:
+            print("Flight interrupted by the operator.")
+        exit_when_done()
+        return
     policy = FlowMatchingPolicy.from_checkpoint(args.checkpoint, args.device)
     if args.mode in ("sim", "live"):
         planned = policy.model.horizon > 1
         if args.execute_steps is None and planned:
             args.execute_steps = 4
-        if args.smoothing is None:
-            args.smoothing = 0.0 if planned else 0.7
+        if args.smoothing is None:   # smoothing would blunt a chosen dodge and can blend two sides
+            args.smoothing = 0.0 if planned or args.samples > 1 else 0.7
         if not 0 <= args.smoothing < 1:
             parser.error("--smoothing must be in [0, 1)")
         if args.execute_steps is not None and not planned:
             parser.error("--execute-steps needs a checkpoint trained with --horizon > 1")
         try:
             policy = SteadyPolicy(policy, args.smoothing, args.noise, execute=args.execute_steps,
-                                  skip=args.skip_steps if planned else 0)
+                                  skip=args.skip_steps if planned else 0, samples=args.samples)
         except ValueError as error:
             parser.error(str(error))
     if args.mode == "replay":
@@ -368,6 +434,25 @@ def main(argv=None):
             live(args, policy)
         except KeyboardInterrupt:
             print("Flight interrupted by the operator.")
+        exit_when_done()
+
+
+def exit_when_done(grace_s=2.0):
+    """Logs are written and the drone is disarmed by now. If a library thread (radio, camera, setpoints) is
+    still alive, give it a moment and then exit anyway instead of hanging the terminal."""
+    import os
+    import sys
+    import threading
+    deadline = time.monotonic() + grace_s
+    while time.monotonic() < deadline:
+        alive = [t for t in threading.enumerate() if t is not threading.main_thread() and not t.daemon and t.is_alive()]
+        if not alive:
+            return
+        time.sleep(0.1)
+    print(f"Exiting despite {len(alive)} running background thread(s): {', '.join(t.name for t in alive)}")
+    sys.stdout.flush()
+    sys.stderr.flush()
+    os._exit(0)
 
 
 if __name__ == "__main__":

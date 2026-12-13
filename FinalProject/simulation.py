@@ -226,6 +226,8 @@ def episode(mujoco, model, renderer, policy, layout, seed, target, seconds, writ
         if descent_at is None or writer is not None:
             frame = camera_frame(renderer, data) if flight is None else flight.observe(renderer, data)
         if descent_at is None:
+            if hasattr(policy, "observe_state"):   # rule policies also use the (flow-deck) position
+                policy.observe_state(float(data.qpos[0]), float(data.qpos[1]))
             command = policy.plan_frame(frame, generator=generator)[0]
             if flight is not None:
                 command = flight.actuate(command)

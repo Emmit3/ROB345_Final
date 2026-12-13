@@ -45,7 +45,7 @@ RECEIVER_FRAME_SIZE = (640, 480)  # (width, height) the Skydroid receiver delive
 CONTROL_RATE_HZ = 20  # Adjust if needed
 VELOCITY = 0.2
 TAKEOFF_HEIGHT = 0.5
-NUM_TRIALS = 99  # Highest trial number accepted (folders are trial_01 ... trial_99)
+NUM_TRIALS = 999  # Highest trial number accepted (folders are trial_01 ... trial_99, trial_100 ... trial_999)
 DATA_DIR = Path(__file__).resolve().parent / 'imitation_data'  # Always next to this script
 URI = None  # Set in main() from group_number
 
