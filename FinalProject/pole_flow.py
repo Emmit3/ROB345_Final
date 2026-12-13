@@ -35,7 +35,7 @@ import numpy as np
 import torch
 from torch import nn
 
-from pole_features import BINS, FEATURES
+from pole_features import BINS, DEMO_RATE_HZ, FEATURES
 from rule_policy import RulePolicy, choose_side, near_runs
 
 ROOT = Path(__file__).resolve().parent
@@ -396,7 +396,7 @@ class LivePoleFlow:
     - reports position relative to where navigation began (training used y relative to the start),
     - resets the policy at begin(), so the ground warm-up and takeoff hover leave no history or side latch."""
 
-    def __init__(self, policy, rate=20):
+    def __init__(self, policy, rate=DEMO_RATE_HZ):
         from threading import Lock
         self.policy, self.period, self.lock = policy, 1.0 / rate, Lock()
         self.stats = policy.stats
@@ -439,6 +439,9 @@ class LivePoleFlow:
             return self.command
 
 
+SIM_POLE_RADIUS = 0.06     # simulation.py pole geometry (size=".06 .75")
+
+
 def sim(args):
     from simulation import run_simulation
     args.checkpoint = Path(args.checkpoint)
@@ -450,8 +453,9 @@ def sim(args):
         policy = inner = RulePolicy(color=args.color)
         inner.overrides = inner.frames = 0
     if args.cbf:
-        from safety_filter import SafePolicy
-        policy = SafePolicy(inner, color=args.color, clearance=args.clearance)
+        import safety_filter
+        safety_filter.POLE_RADIUS = SIM_POLE_RADIUS      # the sim's cylinders, not the real poles
+        policy = safety_filter.SafePolicy(inner, color=args.color, clearance=args.clearance, tracker=args.tracker)
     report = run_simulation(args, policy)
     if args.cbf:
         print(f"CBF changed {policy.interventions} of {policy.frames} commands")
@@ -481,7 +485,8 @@ def main(argv=None):
     sm.add_argument("--commit", action="store_true", help="never slide against the latched side")
     sm.add_argument("--rule-only", action="store_true", help="fly rule_policy.RulePolicy instead")
     sm.add_argument("--cbf", action="store_true", help="CBF safety filter with pole memory")
-    sm.add_argument("--clearance", type=float, default=0.15, help="CBF guard-to-pole clearance (m)")
+    sm.add_argument("--clearance", type=float, default=0.10, help="CBF guard-to-pole clearance (m)")
+    sm.add_argument("--tracker", choices=("kf", "simple"), default="kf", help="pole memory for --cbf")
     sm.add_argument("--layout", nargs="+", choices=LAYOUTS, default=list(LAYOUTS))
     sm.add_argument("--episodes", type=int, default=3)
     sm.add_argument("--seed", type=int, default=0)

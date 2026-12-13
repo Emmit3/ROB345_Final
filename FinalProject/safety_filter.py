@@ -33,43 +33,70 @@ def rays(u, v):
 
 
 def detect(mask, z=CAM_HEIGHT, min_area=120):
-    """Poles in a crop-space mask (rows start at CROP_TOP of the raw frame) -> list of (fwd, left, info)."""
+    """Poles in a crop-space mask (rows start at CROP_TOP of the raw frame) -> list of (fwd, left, info).
+
+    The prop guards cross the image, so one pole often shows as two or three blobs stacked in the same
+    columns. Blobs whose column spans mostly overlap are joined into one pole first: its base is the
+    lowest blob's, its width is measured on the tallest (least occluded) blob."""
     n, lab, stats, _ = cv2.connectedComponentsWithStats((mask > 0).astype(np.uint8), 8)
-    h = mask.shape[0]
+    h, W = mask.shape
+    parts = [k for k in range(1, n) if stats[k][4] >= min_area // 3]
+    group = {k: k for k in parts}
+
+    def root(k):
+        while group[k] != k:
+            k = group[k]
+        return k
+    for i, a in enumerate(parts):
+        ax0, ay0, aw, ah = stats[a][:4]
+        for b in parts[i + 1:]:
+            bx0, by0, bw, bh = stats[b][:4]
+            overlap = min(ax0 + aw, bx0 + bw) - max(ax0, bx0)
+            if overlap >= 0.5 * min(aw, bw):
+                group[root(b)] = root(a)
+    poles = {}
+    for k in parts:
+        poles.setdefault(root(k), []).append(k)
     out = []
-    for k in range(1, n):
-        x0, y0, w, hh, area = stats[k]
-        if area < min_area or hh < 12:
-            continue
-        # poles are tall and narrow at every range; analog colour glitches (orange end wall, magenta
-        # tint) give wide, short blobs
-        if hh < 0.25 * h or hh < 1.3 * w:
-            continue
-        rows = np.nonzero((lab[y0:y0 + hh, x0:x0 + w] == k).any(1))[0] + y0
-        bottom = rows.max()
-        band = lab[max(bottom - 6, y0):bottom + 1, x0:x0 + w] == k        # columns at the base
-        cols = np.nonzero(band.any(0))[0] + x0
+    for ks in poles.values():
+        x0 = min(stats[k][0] for k in ks)
+        x1 = max(stats[k][0] + stats[k][2] for k in ks)
+        y0 = min(stats[k][1] for k in ks)
+        y1 = max(stats[k][1] + stats[k][3] for k in ks)
+        area = sum(stats[k][4] for k in ks)
+        span, w = y1 - y0, x1 - x0
+        if area < min_area or span < 0.25 * h or span < 1.3 * w:
+            continue       # analog colour glitches (orange end wall, magenta tint) are wide, short blobs
+        low = max(ks, key=lambda k: stats[k][1] + stats[k][3])
+        tall = max(ks, key=lambda k: stats[k][3])
+        bottom = stats[low][1] + stats[low][3] - 1
+        lx0, lw = stats[low][0], stats[low][2]
+        band = lab[max(bottom - 6, 0):bottom + 1, lx0:lx0 + lw] == low       # columns at the base
+        cols = np.nonzero(band.any(0))[0] + lx0
         uc = cols.mean()
         v_raw = bottom + CROP_TOP + 0.5
         clipped = bottom >= h - 3
-        # floor range from the base
         ray = rays(uc, v_raw)
         d_floor = np.inf
         if ray[2] < -1e-3 and not clipped:
             t = z / -ray[2]
             d_floor = np.hypot(t * ray[0], t * ray[1])
-        # width range at the middle of the visible pole (poles bend a little, so use a short band)
-        mid = (y0 + bottom) // 2
-        seg = np.nonzero(lab[mid] == k)[0]
-        if len(seg) < 2:
-            continue
-        a, b = rays([seg.min(), seg.max() + 1.0], [mid + CROP_TOP + .5] * 2)
-        ang = np.arccos(np.clip(a @ b, -1, 1))
-        d_width = POLE_RADIUS / max(np.sin(ang / 2), 1e-3)
+        tx0, ty0, tw, th = stats[tall][:4]
+        mid = ty0 + th // 2
+        seg = np.nonzero(lab[mid, tx0:tx0 + tw] == tall)[0] + tx0
+        d_width = np.inf
+        edge = x0 <= 1 or x1 >= W - 1
+        if len(seg) >= 2 and not edge:     # a pole cut by the image edge has no meaningful width
+            a, b = rays([seg.min(), seg.max() + 1.0], [mid + CROP_TOP + .5] * 2)
+            ang = np.arccos(np.clip(a @ b, -1, 1))
+            d_width = POLE_RADIUS / max(np.sin(ang / 2), 1e-3)
         d = min(d_floor, d_width)
+        if not np.isfinite(d):
+            continue
         bearing = np.arctan2(ray[1], ray[0])          # + left
         out.append((d * np.cos(bearing), d * np.sin(bearing),
-                    dict(d_floor=float(d_floor), d_width=float(d_width), u=float(uc), clipped=bool(clipped))))
+                    dict(d_floor=float(d_floor), d_width=float(d_width), u=float(uc), clipped=bool(clipped),
+                         edge=bool(edge), range=float(d), bearing=float(bearing), parts=len(ks))))
     return out
 
 
@@ -110,6 +137,94 @@ class PoleMap:
         return [t["p"] for t in self.tracks if t["hits"] >= self.confirm]
 
 
+class PoleTracker:
+    """Poles tracked the way the camera measures them: bearing is precise, range is not.
+
+    Each sighting becomes a world-frame point with an ellipse stretched along the camera ray
+    (sigma_range = RANGE_SIGMA0 + RANGE_SIGMA1 * range, sigma_bearing small). Each pole is a Kalman
+    track (mean + 2x2 covariance); a sighting joins the track it is statistically closest to
+    (Mahalanobis gate), so a pole seen at drifting range stays one pole. Tracks that become
+    indistinguishable are merged. Sightings far away or at extreme angles (fisheye edges, walls,
+    netting) are ignored, except very near ones, which matter most."""
+
+    RANGE_SIGMA0, RANGE_SIGMA1 = 0.04, 0.07     # fitted to the real demo scatter (+-0.1 m at 0.6 m)
+    BEARING_SIGMA = np.radians(3.0)
+    ODOM_SIGMA_PER_STEP = 0.004                  # flow-deck drift added to every track each step
+
+    def __init__(self, max_range=1.5, max_bearing_deg=55, near_any_angle=0.6, confirm=2,
+                 forget_behind=0.8, gate_chi2=9.21, merge_chi2=4.0, glitch_fraction=0.35):
+        self.max_range, self.max_bearing = max_range, np.radians(max_bearing_deg)
+        self.near_any_angle, self.confirm, self.forget_behind = near_any_angle, confirm, forget_behind
+        self.gate_chi2, self.merge_chi2, self.glitch_fraction = gate_chi2, merge_chi2, glitch_fraction
+        self.reset()
+
+    def reset(self):
+        self.tracks = []          # dicts: p (2,), P (2, 2), hits
+
+    def measurement(self, rng, bearing, x, y, yaw):
+        a = yaw + bearing
+        u = np.array([np.cos(a), np.sin(a)])              # along the ray
+        n = np.array([-u[1], u[0]])                       # across it
+        sr = self.RANGE_SIGMA0 + self.RANGE_SIGMA1 * rng
+        sb = max(rng, 0.1) * self.BEARING_SIGMA
+        R = sr ** 2 * np.outer(u, u) + sb ** 2 * np.outer(n, n)
+        return np.array([x, y]) + rng * u, R
+
+    def update(self, mask, x, y, yaw=0.0, z=CAM_HEIGHT):
+        q = self.ODOM_SIGMA_PER_STEP ** 2 * np.eye(2)
+        for t in self.tracks:
+            t["P"] = t["P"] + q
+        if (mask > 0).mean() > self.glitch_fraction:       # colour-corrupted frame: trust nothing in it
+            return []
+        seen = []
+        for _, _, info in detect(mask, z):
+            rng, b = info["range"], info["bearing"]
+            if rng > self.max_range or (abs(b) > self.max_bearing and rng > self.near_any_angle):
+                continue
+            m, R = self.measurement(rng, b, x, y, yaw)
+            best, best_d2 = None, self.gate_chi2
+            for t in self.tracks:
+                S = t["P"] + R
+                e = m - t["p"]
+                d2 = e @ np.linalg.solve(S, e)
+                if d2 < best_d2:
+                    best, best_d2 = t, d2
+            if best is None:
+                self.tracks.append(dict(p=m, P=R.copy(), hits=1))
+            else:
+                S = best["P"] + R
+                K = best["P"] @ np.linalg.inv(S)
+                best["p"] = best["p"] + K @ (m - best["p"])
+                best["P"] = (np.eye(2) - K) @ best["P"]
+                best["hits"] += 1
+            seen.append(m)
+        self._merge()
+        self.tracks = [t for t in self.tracks if t["p"][0] > x - self.forget_behind]
+        return seen
+
+    def _merge(self):
+        merged = True
+        while merged:
+            merged = False
+            for i in range(len(self.tracks)):
+                for j in range(i + 1, len(self.tracks)):
+                    a, b = self.tracks[i], self.tracks[j]
+                    e = a["p"] - b["p"]
+                    if e @ np.linalg.solve(a["P"] + b["P"], e) < self.merge_chi2:
+                        Pi = np.linalg.inv(a["P"]) + np.linalg.inv(b["P"])
+                        P = np.linalg.inv(Pi)
+                        a["p"] = P @ (np.linalg.solve(a["P"], a["p"]) + np.linalg.solve(b["P"], b["p"]))
+                        a["P"], a["hits"] = P, a["hits"] + b["hits"]
+                        del self.tracks[j]
+                        merged = True
+                        break
+                if merged:
+                    break
+
+    def confirmed(self):
+        return [t for t in self.tracks if t["hits"] >= self.confirm]
+
+
 class CBF:
     def __init__(self, clearance=0.15, alpha=1.0, vmax=0.2, lookahead=0.2):
         self.D = POLE_RADIUS + GUARD_RADIUS + clearance
@@ -117,7 +232,7 @@ class CBF:
         vx, vy = np.meshgrid(np.linspace(0, vmax, 21), np.linspace(-vmax, vmax, 41))
         self.grid = np.stack([vx.ravel(), vy.ravel()], 1)
 
-    def filter(self, u_ref, pos, poles, vel=(0.0, 0.0)):
+    def filter(self, u_ref, pos, poles, vel=(0.0, 0.0), margins=None):
         """u_ref (vx, vy) world-frame command; pos drone (x, y); poles list of (x, y). -> (u, info)."""
         u_ref = np.asarray(u_ref, float)
         if not len(poles):
@@ -125,7 +240,8 @@ class CBF:
         # predict where the drone will be when this command takes effect (velocity loop lag + delay)
         p = np.asarray(pos, float) + self.lookahead * np.asarray(vel, float)
         r = np.asarray(poles, float) - p                     # (n, 2)
-        h = (r ** 2).sum(1) - self.D ** 2
+        D = self.D + (np.zeros(len(r)) if margins is None else np.asarray(margins, float))
+        h = (r ** 2).sum(1) - D ** 2
         slack = -2 * self.grid @ r.T + self.alpha * h        # (grid, n), feasible where >= 0
         ok = (slack >= 0).all(1)
         ref_ok = (-2 * r @ u_ref + self.alpha * h >= 0).all()
@@ -142,24 +258,37 @@ class CBF:
 
 
 class SafePolicy:
-    """Wrap any plan_frame policy (PoleFlowPolicy, RulePolicy) with the pole map + CBF."""
+    """Wrap any plan_frame policy (PoleFlowPolicy, RulePolicy) with the pole tracker + CBF.
 
-    def __init__(self, policy, color="red", clearance=0.15, alpha=1.0):
+    tracker="kf"     (default) bearing-precise Kalman tracks; each pole's safety radius grows by its
+                     position uncertainty plus a drift margin; the drone's future position is
+                     predicted from its MEASURED velocity over the command delay + lag (inertia).
+    tracker="simple" the first version (nearest-point merging, commanded velocity), for comparison."""
+
+    def __init__(self, policy, color="red", clearance=0.15, alpha=1.0, tracker="kf", lookahead=0.27,
+                 drift_margin=0.02, sigma_k=1.0, rate=None):
         from augmentation.augment import pole_mask_hsv
+        from pole_features import DEMO_RATE_HZ
         self.policy, self.color, self.mask_fn = policy, color, pole_mask_hsv
-        self.map, self.cbf = PoleMap(), CBF(clearance=clearance, alpha=alpha)
+        self.kind = tracker
+        self.map = PoleTracker() if tracker == "kf" else PoleMap()
+        self.cbf = CBF(clearance=clearance, alpha=alpha, lookahead=lookahead if tracker == "kf" else 0.2)
+        self.drift_margin, self.sigma_k = drift_margin, sigma_k
+        self.dt = 1.0 / (rate or DEMO_RATE_HZ)
         self.stats = getattr(policy, "stats", {"crop_top": CROP_TOP})
+        self.interventions = self.frames = 0
+        self._clear()
+
+    def _clear(self):
         self.x = self.y = 0.0
+        self.prev = None
         self.vel = np.zeros(2)
         self.last = None
-        self.interventions = self.frames = 0
 
     def reset(self, *a, **k):
         self.policy.reset(*a, **k)
         self.map.reset()
-        self.x = self.y = 0.0
-        self.vel = np.zeros(2)
-        self.last = None
+        self._clear()
 
     def observe_state(self, x, y):
         self.x, self.y = float(x), float(y)
@@ -169,11 +298,24 @@ class SafePolicy:
         cmd = np.array(self.policy.plan_frame(frame_bgr, *a, **k), np.float32)
         crop = frame_bgr[CROP_TOP:] if frame_bgr.shape[0] == FRAME_H else frame_bgr
         self.map.update(self.mask_fn(crop, self.color), self.x, self.y)
-        u, info = self.cbf.filter(cmd[0, :2], (self.x, self.y), self.map.confirmed(), self.vel)
-        self.vel = np.asarray(u, float)
+        pos = np.array([self.x, self.y])
+        if self.kind == "kf":
+            if self.prev is not None:          # measured velocity, lightly smoothed against estimator noise
+                self.vel = 0.5 * self.vel + 0.5 * (pos - self.prev) / self.dt
+            self.prev = pos
+            tracks = self.map.confirmed()
+            poles = [t["p"] for t in tracks]
+            margins = [self.drift_margin + self.sigma_k * float(np.sqrt(np.linalg.eigvalsh(t["P"])[-1]))
+                       for t in tracks]
+            u, info = self.cbf.filter(cmd[0, :2], pos, poles, self.vel, margins)
+        else:
+            poles, margins = self.map.confirmed(), []
+            u, info = self.cbf.filter(cmd[0, :2], pos, poles, self.vel)
+            self.vel = np.asarray(u, float)
         self.frames += 1
         self.interventions += int(info["active"])
-        self.last = dict(info, poles=[[round(float(v), 2) for v in p] for p in self.map.confirmed()],
+        self.last = dict(info, poles=[[round(float(v), 2) for v in p] for p in poles],
+                         margins=[round(m, 3) for m in margins],
                          ref=[round(float(v), 3) for v in cmd[0, :2]], out=[round(float(v), 3) for v in u])
         cmd[0, :2] = u
         return cmd

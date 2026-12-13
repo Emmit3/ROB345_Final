@@ -21,6 +21,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+DEMO_RATE_HZ = 17.7      # median frame rate of the recorded demos (0.057 s per frame, trials 92-104)
 BINS = 16
 MIN_COVERAGE = 0.06          # strip must be at least this much pole to count (speckle is lower)
 FEATURES = 2 * BINS

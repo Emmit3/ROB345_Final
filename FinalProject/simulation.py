@@ -23,7 +23,9 @@ LAYOUTS = {
 }
 APPEARANCES = ("nominal", "pink-poles", "dim-room")
 REALISM = ("nominal", "calibrated")
-CONTROL_PERIOD = .05
+from pole_features import DEMO_RATE_HZ
+
+CONTROL_PERIOD = 1 / DEMO_RATE_HZ   # one policy step per demo frame; the fitted delays are in demo frames too
 GOAL_HALF_WIDTH = .25
 DRONE_MASS = .04
 
@@ -207,7 +209,8 @@ def episode(mujoco, model, renderer, policy, layout, seed, target, seconds, writ
     generator = torch.Generator().manual_seed(seed)
     goal = ForwardDistance(target, start_x=float(data.qpos[0]))
     airframe = model.geom("airframe").id
-    substeps = round(CONTROL_PERIOD / model.opt.timestep)
+    substeps = max(1, round(CONTROL_PERIOD / model.opt.timestep))
+    model.opt.timestep = CONTROL_PERIOD / substeps   # so control steps land exactly on the demo rate
     descent_at = None
     descent_forward_m = None
     reason = None

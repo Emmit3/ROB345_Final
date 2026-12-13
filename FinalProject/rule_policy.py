@@ -23,7 +23,7 @@ from pathlib import Path
 
 import numpy as np
 
-from pole_features import BINS, mask_features
+from pole_features import BINS, DEMO_RATE_HZ, mask_features
 
 CROP_TOP = 110          # the recorder keeps rows 110..479 of the raw 640x480 frame
 
@@ -62,12 +62,12 @@ def choose_side(runs, blocking, y, tie_strips=1, centre_band=0.10):
 class RulePolicy:
     def __init__(self, color="blue", vx=0.2, vy=0.2, decide_base=0.85, near_base=0.6,
                  centre=(5, 10), hold=(4, 11), centre_band=0.10, settle_band=0.05, min_hold_s=0.3,
-                 rate=20.0):
+                 rate=None):
         self.color, self.vx, self.vy = color, vx, vy
         self.decide_base, self.near_base = decide_base, near_base
         self.centre, self.hold = centre, hold
         self.centre_band, self.settle_band = centre_band, settle_band
-        self.min_hold = int(round(min_hold_s * rate))
+        self.min_hold = int(round(min_hold_s * (rate or DEMO_RATE_HZ)))
         self.stats = {"crop_top": CROP_TOP}
         self.reset()
 

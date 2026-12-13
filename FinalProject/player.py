@@ -242,7 +242,7 @@ def live(args, policy):
         if trace and getattr(args, "eval_out", None):
             (directory / "policy_trace.jsonl").write_text("".join(json.dumps(r, default=float) + "\n" for r in trace))
             (directory / "policy_config.json").write_text(json.dumps(
-                {k: getattr(args, k, None) for k in ("rule_only", "commit", "guard", "cbf", "clearance", "color")}))
+                {k: getattr(args, k, None) for k in ("rule_only", "commit", "guard", "cbf", "clearance", "tracker", "color")}))
 
 
 def fly(args, policy, evaluation):
@@ -366,7 +366,9 @@ def main(argv=None):
                         help="--pole-flow: never slide against the rule's side; hold the side between close poles")
     flight.add_argument("--rule-only", action="store_true", help="--pole-flow: fly the rule policy alone")
     flight.add_argument("--cbf", action="store_true", help="--pole-flow: CBF safety filter with pole memory")
-    flight.add_argument("--clearance", type=float, default=0.15, help="--cbf guard-to-pole clearance in metres")
+    flight.add_argument("--clearance", type=float, default=0.10, help="--cbf guard-to-pole clearance in metres")
+    flight.add_argument("--tracker", choices=("kf", "simple"), default="kf",
+                        help="--cbf pole memory: kf (bearing-precise tracks + inertia) or simple (first version)")
     source = flight.add_mutually_exclusive_group()
     source.add_argument("--camera", type=int, default=0)
     source.add_argument("--stream-url", help="Raw 640x480 multipart MJPEG receiver URL")
@@ -390,7 +392,7 @@ def main(argv=None):
         if args.land_after_m is None:
             parser.error("--pole-flow needs the position log, so it cannot run without --land-after-m")
         from pole_flow import LivePoleFlow, PoleFlowPolicy
-        from keyboard_control_IL import CONTROL_RATE_HZ
+        from pole_features import DEMO_RATE_HZ
         if args.rule_only:
             from rule_policy import RulePolicy
             inner = RulePolicy(color=args.color)
@@ -400,8 +402,8 @@ def main(argv=None):
                                    samples=args.samples, commit=args.commit)
         if args.cbf:
             from safety_filter import SafePolicy
-            inner = SafePolicy(inner, color=args.color, clearance=args.clearance)
-        policy = LivePoleFlow(inner, rate=CONTROL_RATE_HZ)
+            inner = SafePolicy(inner, color=args.color, clearance=args.clearance, tracker=args.tracker)
+        policy = LivePoleFlow(inner, rate=DEMO_RATE_HZ)   # policy steps at the rate it was trained on
         try:
             live(args, policy)
         except KeyboardInterrupt:
