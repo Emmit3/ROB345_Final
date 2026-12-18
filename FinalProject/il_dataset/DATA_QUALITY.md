@@ -14,6 +14,21 @@ flights. [`quarantine.json`](quarantine.json) was regenerated over all 91 trials
 - `check_overlay.py` flags 0–11 frames per red trial. These are close-ups of the lime/yellow end
   wall during landing and single-frame analog glitches, not the receiver overlay. They stay in.
 
+## Shared trials 255-268 (`trial_NNN_shared`, added 2026-12-17)
+
+14 demos (5,172 frames) from `share.zip`, recorded by someone else in a different room (white end wall,
+dark blue wall base). Folder number = original number + 200 (`trial_55` -> `trial_255_shared`), because
+55-68 are already our own trials. `metadata.json` is unchanged and still holds the recorder's own number.
+
+- Crop 110, about 17 Hz, same speeds and action format as ours. No frequency-scan overlay.
+- **Courses mix blue and red/pink poles.** A single-colour mask misses real poles, so `masks/` and
+  `pole_features.npy` come from `python mixed_masks.py il_dataset/trial_*_shared` (one wide blue-to-red
+  range; only tall shapes that reach the top of the image are kept). `pole_color.txt` says `mixed`.
+- A few frames with analog colour glitches still have wrong masks (for example 257 frame 72).
+- **Trial 264:** yaw was about 115 deg for the whole flight, so its logged x/y are rotated relative to
+  the course. The log is unchanged; `pole_map.track_positions` turns the positions back when loading
+  (correlation of sideways speed with the commands: -0.46 before, 0.86 after).
+
 ## Old pink-pole trials 69–80 (deleted 2026-12-09)
 
 Trials **69–80** from commit `061d0e43` were **deleted** from `il_dataset/`. To inspect them, restore

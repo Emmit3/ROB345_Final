@@ -18,6 +18,7 @@ from dataloader import ACTION_KEYS, DEFAULT_DATA_DIR, IMAGE_SIZE, create_dataloa
 from dinov2_encoder import IMAGE_SIZE as DINO_IMAGE_SIZE, MODEL_REVISION
 from flow_matching import flow_loss
 from model import FlowActionModel
+from pole_features import trial_path
 from policy import FlowMatchingPolicy, action_errors, default_device, replay_actions
 
 
@@ -210,7 +211,7 @@ def main(argv=None):
     if not train_ids or not val_ids or len(set(all_ids)) != len(all_ids):
         parser.error("need disjoint trial IDs and nonempty training and validation splits")
     for trial in all_ids:
-        if not (args.data / f"trial_{trial:02d}" / "data_log.json").is_file():
+        if not (trial_path(args.data, trial) / "data_log.json").is_file():
             parser.error(f"missing data_log.json for trial {trial} in {args.data}")
 
     settings = {key: getattr(args, key) for key in ("encoder", "batch_size", "horizon", "steps", "lr", "seed",

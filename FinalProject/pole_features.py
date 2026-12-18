@@ -61,6 +61,14 @@ def frame_features(frame_bgr, color):
     return mask_features(pole_mask_hsv(frame_bgr, color))
 
 
+def trial_path(data_dir, number):
+    """Folder of a trial number: trial_07, trial_104, or labelled like trial_255_shared."""
+    plain = Path(data_dir) / f"trial_{number:02d}"
+    if plain.is_dir():
+        return plain
+    return next(iter(sorted(Path(data_dir).glob(f"trial_{number:02d}_*"))), plain)
+
+
 def cache_trial(trial_dir):
     """Write pole_features.npy [frames, FEATURES] in data_log order."""
     trial_dir = Path(trial_dir)

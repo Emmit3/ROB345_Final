@@ -27,7 +27,7 @@ class SimulationTests(unittest.TestCase):
         self.assertEqual(result["descent_reason"], "distance")
         self.assertGreaterEqual(result["descent_forward_m"], target)
         self.assertLessEqual(result["descent_forward_m"], target + .2 * CONTROL_PERIOD)
-        self.assertAlmostEqual(plans * CONTROL_PERIOD, result["descent_at_s"])
+        self.assertAlmostEqual(plans * CONTROL_PERIOD, result["descent_at_s"], delta=6e-4)  # stored to 1 ms
         self.assertLess(result["end_xyz_m"][2], .03)
 
     def test_center_pole_intercepts_straight_flight(self):

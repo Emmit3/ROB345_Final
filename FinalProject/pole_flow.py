@@ -35,8 +35,11 @@ import numpy as np
 import torch
 from torch import nn
 
-from pole_features import BINS, DEMO_RATE_HZ, FEATURES
+from augmentation.augment import pole_mask_hsv
+from pole_features import BINS, DEMO_RATE_HZ, FEATURES, mask_features, trial_path
+from pole_map import MAP_FEATURES, NEAREST, SLOT, map_features, track_positions
 from rule_policy import RulePolicy, choose_side, near_runs
+from safety_filter import PoleTracker
 
 ROOT = Path(__file__).resolve().parent
 HISTORY = (0, 3, 6)
@@ -82,13 +85,13 @@ def hindsight_sides(feats, vy, rate=20.0, bridge=2):
     return side
 
 
-def load_trial(t, data_dir):
-    d = Path(data_dir) / f"trial_{t:02d}"
+def load_trial(t, data_dir, use_map=False):
+    d = trial_path(data_dir, t)
     feats = np.load(d / "pole_features.npy")
     log = json.loads((d / "data_log.json").read_text())
     act = np.array([e["action"][:2] for e in log], np.float32)
-    y = np.array([e["state"]["y"] for e in log], np.float32)
-    y = y - y[0]
+    _, y = track_positions(log)
+    pmap = np.load(d / "pole_map.npy") if use_map else np.zeros((len(log), 0), np.float32)
     side = hindsight_sides(feats, act[:, 1])
     start = int(np.argmax((act[:, 0] > 0) | (act[:, 1] != 0)))     # skip the takeoff hover
     n = len(log)
@@ -96,17 +99,18 @@ def load_trial(t, data_dir):
     for i in range(start, n):
         hist = np.concatenate([feats[max(i - h, 0)] for h in HISTORY])
         idx = np.minimum(np.arange(i + LAG, i + LAG + HORIZON), n - 1)
-        rows.append((hist, y[i], side[i], act[idx] / VMAX))
+        rows.append((hist, y[i], side[i], act[idx] / VMAX, pmap[i]))
     return rows
 
 
-def load_split(trials, data_dir):
-    rows = [r for t in trials for r in load_trial(t, data_dir)]
+def load_split(trials, data_dir, use_map=False):
+    rows = [r for t in trials for r in load_trial(t, data_dir, use_map)]
     hist = torch.tensor(np.stack([r[0] for r in rows]))
     y = torch.tensor(np.array([r[1] for r in rows], np.float32))
     side = torch.tensor(np.array([r[2] for r in rows]))
     act = torch.tensor(np.stack([r[3] for r in rows]))
-    return hist, y, side, act
+    pmap = torch.tensor(np.stack([r[4] for r in rows]))        # zero columns when the map is off
+    return hist, y, side, act, pmap
 
 
 def all_trials(data_dir):
@@ -120,7 +124,7 @@ def mirror_hist(hist):
     return h.flip(-1).reshape(hist.shape)
 
 
-def augment(hist, y, side, act, g):
+def augment(hist, y, side, act, pmap, g):
     b = hist.shape[0]
     dev = hist.device
     flip = torch.rand(b, generator=g, device=dev) < 0.5
@@ -152,13 +156,30 @@ def augment(hist, y, side, act, g):
     hist = h.reshape(b, -1)
     # flow-deck position error: noise + per-sample drift
     y = y + 0.03 * torch.randn(b, generator=g, device=dev) + 0.05 * (2 * torch.rand(b, generator=g, device=dev) - 1)
-    return hist, y, side, act
+    if pmap.shape[1]:
+        pmap = augment_map(pmap, flip, g)
+    return hist, y, side, act, pmap
+
+
+def augment_map(pmap, flip, g):
+    """Remembered poles: mirrored with the image; range and position error like the real tracker's; poles missed."""
+    b, dev = pmap.shape[0], pmap.device
+    m = pmap.view(b, NEAREST, SLOT).clone()
+    m[..., 1] = torch.where(flip[:, None], -m[..., 1], m[..., 1])
+    m[..., :2] *= 1 + 0.12 * torch.randn(b, NEAREST, 1, generator=g, device=dev).clamp(-2, 2)
+    m[..., :2] += 0.04 * torch.randn(b, NEAREST, 2, generator=g, device=dev)
+    lost = torch.rand(b, NEAREST, generator=g, device=dev) < 0.1
+    lost |= torch.rand(b, 1, generator=g, device=dev) < 0.05          # whole map lost
+    m = m * ((m[..., 2] > 0) & ~lost)[..., None]
+    order = torch.argsort(m[..., 2], dim=1, descending=True, stable=True)     # filled slots first, as in flight
+    return torch.gather(m, 1, order[..., None].expand(-1, -1, SLOT)).reshape(b, -1)
 
 
 # ----------------------------------------------------------------------------- model
-def cond_vector(hist, y, side):
+def cond_vector(hist, y, side, pmap=None):
     onehot = nn.functional.one_hot(side + 1, 3).float()
-    return torch.cat([hist, y[:, None], onehot], 1)
+    parts = [hist, y[:, None], onehot]
+    return torch.cat(parts if pmap is None else parts + [pmap], 1)
 
 
 class TimeEmbed(nn.Module):
@@ -172,9 +193,10 @@ class TimeEmbed(nn.Module):
 
 
 class PoleFlow(nn.Module):
-    def __init__(self, width=256, cond_width=128):
+    def __init__(self, width=256, cond_width=128, use_map=False):
         super().__init__()
-        self.cond = nn.Sequential(nn.Linear(COND, cond_width), nn.SiLU(), nn.Linear(cond_width, cond_width))
+        self.use_map = use_map
+        self.cond = nn.Sequential(nn.Linear(COND + (MAP_FEATURES if use_map else 0), cond_width), nn.SiLU(), nn.Linear(cond_width, cond_width))
         self.time = TimeEmbed()
         self.net = nn.Sequential(
             nn.Linear(HORIZON * 2 + cond_width + 32, width), nn.SiLU(),
@@ -209,15 +231,15 @@ def train(args):
     trials = all_trials(args.data)
     held = set(SPLIT["val"]) | set(SPLIT["test"])
     train_t = [t for t in trials if t not in held]
-    data = [x.to(dev) for x in load_split(train_t, args.data)]
-    val = [x.to(dev) for x in load_split([t for t in SPLIT["val"] if t in trials], args.data)]
+    data = [x.to(dev) for x in load_split(train_t, args.data, args.map)]
+    val = [x.to(dev) for x in load_split([t for t in SPLIT["val"] if t in trials], args.data, args.map)]
     n = data[0].shape[0]
     side_counts = torch.bincount(data[2] + 1, minlength=3).tolist()
     print(f"train {len(train_t)} trials, {n} frames (side right/none/left {side_counts}); val {val[0].shape[0]} frames")
     torch.manual_seed(args.seed)
     g = torch.Generator(device=dev).manual_seed(args.seed)
-    model = PoleFlow().to(dev)
-    ema = PoleFlow().to(dev)
+    model = PoleFlow(use_map=args.map).to(dev)
+    ema = PoleFlow(use_map=args.map).to(dev)
     ema.load_state_dict(model.state_dict())
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=1e-4)
     steps = args.epochs * (n // args.batch)
@@ -232,8 +254,8 @@ def train(args):
         tot = 0.0
         for i in range(0, n - args.batch + 1, args.batch):
             j = perm[i:i + args.batch]
-            hist, y, side, act = augment(data[0][j], data[1][j], data[2][j], data[3][j], g)
-            loss = flow_loss(model, cond_vector(hist, y, side), act, g)
+            hist, y, side, act, pmap = augment(*(d[j] for d in data), g)
+            loss = flow_loss(model, cond_vector(hist, y, side, pmap), act, g)
             opt.zero_grad()
             loss.backward()
             opt.step()
@@ -250,7 +272,7 @@ def train(args):
         log.flush()
         if epoch % 5 == 0 or epoch == 1:
             print(json.dumps(rec))
-    torch.save(dict(model=ema.state_dict(), config=dict(HISTORY=HISTORY, HORIZON=HORIZON, LAG=LAG, split=SPLIT,
+    torch.save(dict(model=ema.state_dict(), config=dict(HISTORY=HISTORY, HORIZON=HORIZON, use_map=args.map, LAG=LAG, split=SPLIT,
                                                          train_trials=train_t, epochs=args.epochs)), out / "model.pt")
     print(f"saved {out / 'model.pt'}")
 
@@ -258,9 +280,9 @@ def train(args):
 @torch.no_grad()
 def validate(model, val, dev, steps=8):
     model.eval()
-    hist, y, side, act = val
+    hist, y, side, act, pmap = val
     g = torch.Generator(device=dev).manual_seed(0)
-    pred = model.sample(cond_vector(hist, y, side), steps, g)
+    pred = model.sample(cond_vector(hist, y, side, pmap), steps, g)
     mae = (pred - act).abs().mean().item() * VMAX
     first = pred[:, :4, 1].mean(1) * VMAX
     truth = act[:, :4, 1].mean(1) * VMAX
@@ -271,7 +293,7 @@ def validate(model, val, dev, steps=8):
 
 def load_model(path, dev):
     saved = torch.load(path, map_location=dev, weights_only=False)
-    m = PoleFlow().to(dev)
+    m = PoleFlow(use_map=saved["config"].get("use_map", False)).to(dev)
     m.load_state_dict(saved["model"])
     m.eval()
     return m
@@ -285,11 +307,11 @@ def evaluate(args):
     rule = RulePolicy()
     rows = []
     for t in [t for t in SPLIT["test"] if t in all_trials(args.data)]:
-        hist, y, side, act = load_split([t], args.data)
+        hist, y, side, act, pmap = load_split([t], args.data, model.use_map)
         rule_side = torch.tensor([rule_side_for(h[:FEATURES].numpy(), float(yy)) for h, yy in zip(hist, y)])
         for name, s in (("pilot side", side), ("rule side", rule_side)):
             g = torch.Generator(device=dev).manual_seed(0)
-            pred = model.sample(cond_vector(hist.to(dev), y.to(dev), s.to(dev)), 8, g).cpu() * VMAX
+            pred = model.sample(cond_vector(hist.to(dev), y.to(dev), s.to(dev), pmap.to(dev)), 8, g).cpu() * VMAX
             first, truth = pred[:, :4, 1].mean(1), act[:, :4, 1].mean(1) * VMAX
             pressed = truth.abs() > 0.05
             enc = side != 0
@@ -332,6 +354,8 @@ class PoleFlowPolicy:
 
     def reset(self, seed=0):
         self.rule.reset()
+        self.tracker = PoleTracker() if self.model.use_map else None
+        self.x = 0.0
         self.hist = []
         self.side = 0
         self.plan, self.k = None, 0
@@ -342,11 +366,16 @@ class PoleFlowPolicy:
         self.frames = 0
 
     def observe_state(self, x, y):
-        self.y = float(y)
+        self.x, self.y = float(x), float(y)
         self.rule.observe_state(x, y)
 
     def plan_frame(self, frame_bgr, generator=None, noise=None):
-        feat = self.rule.features(frame_bgr)
+        if self.tracker is None:
+            feat = self.rule.features(frame_bgr)
+        else:
+            mask = pole_mask_hsv(frame_bgr[110:] if frame_bgr.shape[0] == 480 else frame_bgr, self.rule.color)
+            feat = mask_features(mask)
+            self.tracker.update(mask, self.x, self.y)
         rule_vy, info = self.rule.decide(feat, self.y)
         self.hist.append(feat)
         self.hist = self.hist[-(max(HISTORY) + 1):]
@@ -369,7 +398,9 @@ class PoleFlowPolicy:
         if replan:
             hist = np.concatenate([self.hist[max(len(self.hist) - 1 - h, 0)] for h in HISTORY])
             c = cond_vector(torch.tensor(hist[None], device=self.dev), torch.tensor([self.y], device=self.dev),
-                            torch.tensor([self.side], device=self.dev))
+                            torch.tensor([self.side], device=self.dev),
+                            None if self.tracker is None else
+                            torch.tensor(map_features(self.tracker, self.x, self.y)[None], device=self.dev))
             plans = self.model.sample(c.expand(self.samples, -1), self.steps, self.g).cpu().numpy() * VMAX
             pick = 0
             if self.side != 0 and self.samples > 1:   # decisive: the plan that commits hardest to the side
@@ -452,9 +483,9 @@ def sim(args):
         from rule_policy import RulePolicy
         policy = inner = RulePolicy(color=args.color)
         inner.overrides = inner.frames = 0
+    import safety_filter
+    safety_filter.POLE_RADIUS = SIM_POLE_RADIUS          # the sim's cylinders, not the real poles
     if args.cbf:
-        import safety_filter
-        safety_filter.POLE_RADIUS = SIM_POLE_RADIUS      # the sim's cylinders, not the real poles
         policy = safety_filter.SafePolicy(inner, color=args.color, clearance=args.clearance, tracker=args.tracker)
     report = run_simulation(args, policy)
     if args.cbf:
@@ -474,6 +505,7 @@ def main(argv=None):
     tr.add_argument("--batch", type=int, default=512)
     tr.add_argument("--lr", type=float, default=1e-3)
     tr.add_argument("--seed", type=int, default=0)
+    tr.add_argument("--map", action="store_true", help="also give the model the remembered poles (pole_map.npy)")
     ev = sub.add_parser("eval")
     ev.add_argument("--checkpoint", required=True)
     ev.add_argument("--data", default=str(ROOT / "il_dataset"))
