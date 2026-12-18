@@ -47,4 +47,5 @@ goal edge is at 25 cm). The rule steers back to the centre line after each pole.
 - To keep a learned flight: let the model fly the passes and the rule bring the drone back to the centre
   once the path is clear. That needs no new data or training.
 
-Results and videos: `runs/simulation/pole-map-eval/` (git-ignored).
+Videos of the pole-map model (seed 100, one per course, with the safety filter): `sim_videos_pole_map/`.
+Per-flight results: `runs/simulation/pole-map-eval/` (git-ignored).
