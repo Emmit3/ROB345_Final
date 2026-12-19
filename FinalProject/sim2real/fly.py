@@ -104,12 +104,19 @@ class DepthPolicy:
         return C.scan_feature(torch.tensor(s)[None].clamp(0.05, C.MAX_RANGE), torch.ones(1))[0]
 
     def plan_frame(self, frame_bgr, generator=None, lateral_m=None):
-        if frame_bgr.shape[:2] != (480, 640):
-            frame_bgr = cv2.resize(frame_bgr, (640, 480))
-        rgb = cv2.cvtColor(frame_bgr[CROP:], cv2.COLOR_BGR2RGB)
-        out = self.dropout(rgb)
+        """frame_bgr=None means no new frame arrived this tick: treated as a video dropout
+        (the policy saw dropouts in training: it keeps the last scan and the flag is 1)."""
+        if frame_bgr is None:
+            out = True
+        else:
+            if frame_bgr.shape[:2] != (480, 640):
+                frame_bgr = cv2.resize(frame_bgr, (640, 480))
+            rgb = cv2.cvtColor(frame_bgr[CROP:], cv2.COLOR_BGR2RGB)
+            out = self.dropout(rgb)
         if out and self.last_feat is not None:
             feat = self.last_feat
+        elif frame_bgr is None:
+            feat = torch.zeros(C.N_RAYS)      # no frame seen yet: flat scan (only during warm-up)
         else:
             feat = self.scan(rgb)
             self.last_feat = feat
@@ -172,6 +179,65 @@ def dry_run(args, policy):
         cv2.destroyAllWindows()
 
 
+class LatestFrame:
+    """Camera reader thread. Keeps only the newest frame; never blocks the control loop."""
+    def __init__(self, camera_index, stream_url):
+        from threading import Thread
+        self.lock, self.frame, self.stamp, self.error, self.stop = Lock(), None, None, None, False
+        if stream_url:
+            from MPEGstream import MJPEGStream
+            self.cam = MJPEGStream(stream_url)
+        else:
+            self.cam = cv2.VideoCapture(camera_index)
+            if not self.cam.isOpened():
+                raise OSError(f"Could not open camera {camera_index}")
+            self.cam.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+        self.thread = Thread(target=self._run, daemon=True)
+        self.thread.start()
+
+    def _run(self):
+        while not self.stop:
+            ok, frame = self.cam.read()
+            if ok:
+                with self.lock:
+                    self.frame, self.stamp = frame, time.perf_counter()
+            else:
+                time.sleep(0.01)   # no signal: keep trying, the control loop counts it as a dropout
+
+    def take(self):
+        """(frame or None, seconds since the last frame). A frame is returned once only."""
+        with self.lock:
+            f, self.frame = self.frame, None
+            age = math.inf if self.stamp is None else time.perf_counter() - self.stamp
+        return f, age
+
+    def close(self):
+        self.stop = True
+        self.thread.join(timeout=1)
+        self.cam.release()
+
+
+def control(motion, cam, policy, distance, rate, seconds, max_blind):
+    """20 Hz loop. Each tick: newest frame if one arrived, else a dropout step.
+    Lands (by returning) at the forward distance or time limit; raises if blind > max_blind s."""
+    end = time.perf_counter() + seconds
+    blind = 0
+    while time.perf_counter() < end:
+        tick = time.perf_counter()
+        frame, age = cam.take()
+        if age > max_blind:
+            raise TimeoutError(f"No camera frame for {age:.1f} s (limit --max-blind {max_blind})")
+        blind = 0 if frame is not None else blind + 1
+        a = policy.plan_frame(frame)[0]
+        crossing = distance.check(lambda: motion.start_linear_motion(float(a[0]), float(a[1]), 0.0, 0.0))
+        if crossing is not None:
+            motion.stop()
+            print(f"Forward displacement {crossing:.3f} m. Starting controlled landing.")
+            return
+        time.sleep(max(0.0, tick + 1.0 / rate - time.perf_counter()))
+    print("Time limit reached.")
+
+
 def live(args, policy, state):
     import cflib.crtp
     from cflib.crazyflie import Crazyflie
@@ -179,34 +245,40 @@ def live(args, policy, state):
     from cflib.positioning.motion_commander import MotionCommander
     from keyboard_control_IL import CONTROL_RATE_HZ, TAKEOFF_HEIGHT, VELOCITY, set_PID_controller
     from landing import position_log
-    from player import armed_flight, camera_commands, drive, read_command
-    from queue import Empty
+    from player import armed_flight
 
-    with camera_commands(policy, args.camera, args.stream_url, clock=time.perf_counter) as (updates, stop_predictions):
-        try:
-            read_command(updates, 30)
-        except Empty:
-            raise TimeoutError("No camera prediction during setup") from None
+    cam = LatestFrame(args.camera, args.stream_url)
+    try:
+        t0 = time.perf_counter()
+        while cam.take()[1] > 1.0:          # wait for the first frame
+            if time.perf_counter() - t0 > 15:
+                raise TimeoutError("No camera frame during setup")
+            time.sleep(0.05)
+        policy.plan_frame(None)             # warm up
         cflib.crtp.init_drivers()
         with SyncCrazyflie(f"radio://0/{args.group}/2M", cf=Crazyflie(rw_cache="./cache")) as scf:
             set_PID_controller(scf)
             motion = MotionCommander(scf)
             arming = getattr(scf.cf, "supervisor", scf.cf.platform)
             with state_log(scf.cf, state, CONTROL_RATE_HZ), \
-                    position_log(scf.cf, args.land_after_m, CONTROL_RATE_HZ, args.frame_timeout) as distance:
+                    position_log(scf.cf, args.land_after_m, CONTROL_RATE_HZ, args.state_timeout) as distance:
                 input("Camera and estimator ready. Press Enter to take off. Ctrl-C lands during flight. ")
                 distance.wait_ready()
-                captured = read_command(updates, args.frame_timeout)[0]
-                if time.perf_counter() - captured >= args.frame_timeout:
-                    raise TimeoutError("Camera prediction expired before takeoff")
                 with armed_flight(arming, motion, TAKEOFF_HEIGHT, VELOCITY, None):
-                    try:
-                        distance.begin()
-                        state.anchor()
-                        policy.hist[:] = 0
-                        drive(motion, updates, args.seconds, CONTROL_RATE_HZ, args.frame_timeout, distance, None, clock=time.perf_counter)
-                    finally:
-                        stop_predictions.set()
+                    distance.begin()
+                    state.anchor()
+                    policy.hist[:] = 0
+                    policy.last_feat = None
+                    frame = None
+                    while frame is None:            # first scan from a real frame after the hover
+                        frame, age = cam.take()
+                        if age > args.max_blind:
+                            raise TimeoutError("No camera frame after takeoff")
+                        time.sleep(0.01)
+                    policy.plan_frame(frame)
+                    control(motion, cam, policy, distance, CONTROL_RATE_HZ, args.seconds, args.max_blind)
+    finally:
+        cam.close()
 
 
 def main():
@@ -217,7 +289,9 @@ def main():
     ap.add_argument("--group", type=int, help="Crazyflie radio channel (not needed for --dry-run)")
     ap.add_argument("--land-after-m", type=float, default=2.5)
     ap.add_argument("--seconds", type=float, default=20)
-    ap.add_argument("--frame-timeout", type=float, default=0.5)
+    ap.add_argument("--max-blind", type=float, default=1.5,
+                    help="land if no camera frame at all for this many seconds (shorter gaps fly as dropouts)")
+    ap.add_argument("--state-timeout", type=float, default=0.5, help="land if the position estimate is older than this")
     ap.add_argument("--dry-run", action="store_true")
     args = ap.parse_args()
     state = FlightState()
