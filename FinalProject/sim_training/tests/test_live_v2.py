@@ -17,6 +17,7 @@ import numpy as np
 
 import sim_training.live_v2 as L
 import augmentation.augment as augment
+from sim_training.eval.track_expiry import VisibleMissPoleTracker
 from sim_training.scene import masker
 from pole_features import mask_features
 
@@ -30,6 +31,27 @@ def synthetic_frame():
     frame[150:440, 300:330] = (200, 80, 20)        # a blue pole
     frame[150:440, 330:338] = (150, 120, 105)      # its shaded edge: blue hue, S ~76 (< v1's 80, >= v2's 60)
     return frame
+
+
+def course_frame(*colors):
+    frame = np.full((480, 640, 3), (42, 96, 53), np.uint8)
+    samples = {"blue": (200, 80, 20), "red": (80, 65, 200)}
+    for color, left in zip(colors, (246, 362)):
+        frame[125:427, left:left + 31] = samples[color]
+    return frame
+
+
+class PreviewCapture:
+    def __init__(self, frames):
+        self.frames = iter(frames)
+        self.released = False
+
+    def read(self):
+        frame = next(self.frames, None)
+        return frame is not None, frame
+
+    def release(self):
+        self.released = True
 
 
 def live_frame(trial, index):
@@ -163,6 +185,97 @@ class LauncherTests(unittest.TestCase):
             log.worker.join()
             info = json.loads((Path(folder) / "run_01" / "masker.json").read_text(encoding="utf-8"))
         self.assertEqual((info["masker"], info["params"]), ("v2", BEST))
+
+    def test_auto_defaults_with_expiry_and_passes_a_fixed_color_to_player(self):
+        camera = PreviewCapture([course_frame("red", "blue")] * 42)
+        argv = ["live", "--model", "rule", "--cbf", "0.05", "--camera", "2"]
+        with patch.object(L, "open_source", return_value=camera) as open_source, \
+                patch("player.main") as run, redirect_stdout(StringIO()):
+            L.main([*argv, "--tracker-miss-limit", "16"])
+        open_source.assert_called_once_with(2, None)
+        run.assert_called_once_with([*argv, "--color", "mixed"])
+        self.assertTrue(camera.released)
+
+    def test_auto_distinguishes_colors_and_simultaneous_mixed_evidence(self):
+        mask = L.make_v2(BEST)
+        for colors, expected in ((["blue"], "blue"), (["red"], "red"), (["red", "blue"], "mixed")):
+            with self.subTest(colors=colors):
+                self.assertEqual(L._choose_color(PreviewCapture([course_frame(*colors)] * 42), mask), expected)
+        alternating = [course_frame("blue"), course_frame("red")] * 21
+        with self.assertRaisesRegex(ValueError, "unclear pole colors"):
+            L._choose_color(PreviewCapture(alternating), mask)
+
+    def test_manual_color_with_expiry_does_not_open_the_preview(self):
+        argv = ["live", "--model", "rule", "--cbf", "0.05", "--color", "red"]
+        with patch.object(L, "open_source") as open_source, patch("player.main") as run, redirect_stdout(StringIO()):
+            L.main([*argv, "--tracker-miss-limit=16", "--tracker-match-radius", "0.10"])
+        open_source.assert_not_called()
+        run.assert_called_once_with(argv)
+
+    def test_auto_releases_camera_and_stops_before_player_on_static(self):
+        static = np.full((480, 640, 3), 75, dtype=np.uint8)
+        camera = PreviewCapture([static] * 42)
+        with patch.object(L, "open_source", return_value=camera), patch("player.main") as run:
+            with self.assertRaisesRegex(SystemExit, "automatic pole color check failed"):
+                L.main(["live", "--model", "rule", "--color", "auto"])
+        run.assert_not_called()
+        self.assertTrue(camera.released)
+
+    def test_expiry_without_cbf_is_rejected_before_camera_selection(self):
+        with patch.object(L, "open_source") as open_source, patch("player.main") as run:
+            with self.assertRaises(SystemExit):
+                L.main(["live", "--model", "rule", "--color", "auto", "--tracker-miss-limit", "16"])
+        open_source.assert_not_called()
+        run.assert_not_called()
+
+    def test_expiry_settings_are_recorded(self):
+        from flight_log import FlightLog
+
+        expiry = {"miss_limit": 16, "match_radius_m": 0.10}
+        L.install("v2", BEST, tracker_expiry=expiry)
+        with tempfile.TemporaryDirectory() as folder:
+            directory = Path(folder) / "run_01"
+            log = FlightLog(directory, "rule", 3.05, 110)
+            log.__enter__()
+            log.pending.put(None)
+            log.worker.join()
+            info = json.loads((directory / "tracker_expiry.json").read_text(encoding="utf-8"))
+            self.assertEqual(info, expiry)
+
+    def test_mixed_mask_preserves_feature_format_and_both_colors(self):
+        mask = L.make_v2(BEST)
+        crop = course_frame("red", "blue")[110:]
+        mixed = mask(crop, "mixed")
+        np.testing.assert_array_equal(mixed, mask(crop, "red") | mask(crop, "blue"))
+        self.assertEqual(mask_features(mixed).shape, (32,))
+
+    def test_live_expiry_ignores_monochrome_and_logs_expiration(self):
+        from pole_flow import build_pole_policy as original
+        L.install("v2", BEST, tracker_expiry={"miss_limit": 16, "match_radius_m": 0.10})
+        import pole_flow
+        policy, _ = pole_flow.build_pole_policy("rule", "plain", .05, "red", "kf")
+        self.assertIsInstance(policy.map, VisibleMissPoleTracker)
+        self.assertAlmostEqual(policy.cbf.D, .223)
+        with self.assertRaisesRegex(SystemExit, "requires --cbf"):
+            pole_flow.build_pole_policy("rule")
+        with patch("safety_filter.detect", return_value=[(.85, 0.0, {"range": .85, "bearing": 0.0})]):
+            for _ in range(2):
+                policy.plan_frame(course_frame("red"))
+        with patch("safety_filter.detect", return_value=[]):
+            for _ in range(15):
+                policy.plan_frame(course_frame())
+            for _ in range(20):
+                policy.plan_frame(np.full((480, 640, 3), 70, dtype=np.uint8))
+            self.assertFalse(policy.last["expiry_color_signal"])
+            self.assertEqual(len(policy.map.confirmed()), 1)
+            for _ in range(15):
+                policy.plan_frame(course_frame())
+            self.assertEqual(len(policy.map.confirmed()), 1)
+            policy.plan_frame(course_frame())
+        self.assertEqual(policy.map.confirmed(), [])
+        self.assertEqual(policy.last["expired_poles"], [[.85, 0.0]])
+        L.uninstall()
+        self.assertIs(pole_flow.build_pole_policy, original)
 
 
 @unittest.skipUnless((ROOT / "sim_training/data/real_v2/trial_100/pole_features.npy").exists() and

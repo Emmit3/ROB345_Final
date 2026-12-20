@@ -6,6 +6,21 @@ from time import perf_counter
 import cv2
 
 
+def open_source(camera=0, stream_url=None, file=None, backend="auto"):
+    if stream_url:
+        from MPEGstream import MJPEGStream
+
+        return MJPEGStream(stream_url)
+    backends = {"auto": cv2.CAP_ANY, "dshow": cv2.CAP_DSHOW, "msmf": cv2.CAP_MSMF}
+    capture = cv2.VideoCapture(file if file else camera, backends[backend])
+    if not capture.isOpened():
+        capture.release()
+        raise OSError("Could not open the selected camera or file")
+    if file is None:
+        capture.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+    return capture
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Check the flight camera. Press Q or Esc to close the preview.")
     source = parser.add_mutually_exclusive_group()
@@ -29,17 +44,7 @@ def main(argv=None):
     count, started = 0, perf_counter()
     dimensions = ""
     try:
-        if args.stream_url:
-            from MPEGstream import MJPEGStream
-
-            capture = MJPEGStream(args.stream_url)
-        else:
-            backends = {"auto": cv2.CAP_ANY, "dshow": cv2.CAP_DSHOW, "msmf": cv2.CAP_MSMF}
-            capture = cv2.VideoCapture(args.file if args.file else args.camera, backends[args.backend])
-            if not capture.isOpened():
-                raise OSError("Could not open the selected camera or file")
-            if args.file is None:
-                capture.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+        capture = open_source(args.camera, args.stream_url, args.file, args.backend)
 
         while args.frames is None or count < args.frames:
             ok, frame = capture.read()

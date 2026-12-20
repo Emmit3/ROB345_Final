@@ -24,12 +24,16 @@ class VisibleMissPoleTracker(PoleTracker):
     def reset(self):
         super().reset()
         self.expired_positions = []
+        self.frame_usable_for_expiry = True
 
     def update(self, mask, x, y, yaw=0.0, z=CAM_HEIGHT):
         prior_hits = {id(track): track["hits"] for track in self.tracks}
         sightings = super().update(mask, x, y, yaw, z)
-        usable = np.count_nonzero(mask) / mask.size <= self.glitch_fraction
-        origin = np.array([x, y])
+        usable = self.frame_usable_for_expiry and np.count_nonzero(mask) / mask.size <= self.glitch_fraction
+        self._expire_visible_misses(prior_hits, sightings, np.array([x, y]), yaw, usable)
+        return sightings
+
+    def _expire_visible_misses(self, prior_hits, sightings, origin, yaw, usable):
         offsets = np.asarray(sightings).reshape(-1, 2) - origin
         kept = []
         for track in self.tracks:
@@ -46,7 +50,6 @@ class VisibleMissPoleTracker(PoleTracker):
                 track["visible_misses"] = 0
             kept.append(track)
         self.tracks = kept
-        return sightings
 
     def _visible(self, position, covariance, sightings, yaw):
         distance = np.linalg.norm(position)

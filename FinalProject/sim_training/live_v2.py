@@ -3,7 +3,7 @@
     .venv/Scripts/python.exe -m sim_training.live_v2 live --model rule --cbf 0.10 --color blue --group 6 --camera 0
     .venv/Scripts/python.exe -m sim_training.live_v2 --masker v1 live ...     # the original mask, nothing patched
 
-Everything after the optional `--masker v1|v2` goes to player.main() exactly as typed.
+The launcher handles `--masker`, the opt-in `--filter` and expiry flags, and `--color auto`.
 
 v2 (sim_training/scene/masker.py: pole_mask_v2) keeps today's HSV mask as seeds and adds the fainter
 pole-coloured pixels touching them; its parameters are the "best" entry of reports/masker_tune.json. New
@@ -23,10 +23,13 @@ Where the live path masks a frame, and how each one is switched (v2 only):
 Every caller crops the frame to rows 110.. before masking, so v2 sees the same 370 x 640 image that
 refeature.py masks for training. The run folder of each recorded flight also gets masker.json.
 """
+import argparse
 import json
 import os
 import subprocess
 import sys
+from collections import deque
+from contextlib import contextmanager
 from pathlib import Path
 
 import numpy as np
@@ -39,6 +42,8 @@ import augmentation.augment as augment  # noqa: E402
 
 V1 = augment.pole_mask_hsv              # the original, captured before anything is patched
 from sim_training.scene import masker   # noqa: E402  (binds masker.pole_mask_hsv = V1 for its seeds)
+from sim_training.camera_check import open_source  # noqa: E402
+from sim_training.eval.track_expiry import DEFAULT_MATCH_RADIUS_M, VisibleMissPoleTracker  # noqa: E402
 
 TUNE_FILE = ROOT / "sim_training" / "reports" / "masker_tune.json"
 PARAM_KEYS = ("s_drop", "v_drop", "hue_widen", "grow_iters")
@@ -62,6 +67,8 @@ def make_v2(params):
     def pole_mask_hsv_v2(frame_bgr, color="blue", min_area=30):
         if min_area != 30:      # v2's seeds always use the default; no live caller passes min_area
             raise ValueError("pole_mask_hsv_v2 supports only the default min_area=30")
+        if color == "mixed":
+            return masker.pole_mask_v2(frame_bgr, "red", **params) | masker.pole_mask_v2(frame_bgr, "blue", **params)
         return masker.pole_mask_v2(frame_bgr, color, **params)
 
     pole_mask_hsv_v2.params = params
@@ -133,7 +140,7 @@ def _bindings(value_test):
     return out
 
 
-def install(name="v2", params=None, scope="flight"):
+def install(name="v2", params=None, scope="flight", tracker_expiry=None, use_filter=False):
     """Switch the live pole mask to `name`. Returns the patched bindings, as text.
 
     scope "flight": the policy stack, the live window (in-process tint and its process) and masker.json in
@@ -142,6 +149,8 @@ def install(name="v2", params=None, scope="flight"):
     patched = []
     if name not in ("v1", "v2"):
         raise ValueError(f"unknown masker {name!r} (v1 or v2)")
+    if use_filter and (name != "v2" or scope != "flight" or tracker_expiry is None):
+        raise ValueError("--filter needs the v2 live path and tracker expiry settings")
     if name == "v2":
         params = load_params() if params is None else {k: int(params[k]) for k in PARAM_KEYS}
         fn = make_v2(params)
@@ -165,11 +174,82 @@ def install(name="v2", params=None, scope="flight"):
             patched.append("live_view.subprocess (the window process is started via this launcher)")
         _active.update(masker="v2", params=params)
     if scope == "flight":
-        patched += _record_masker_in_flight_logs()
+        if tracker_expiry is not None:
+            patched += _install_tracker_expiry(tracker_expiry, use_filter)
+        patched += _record_masker_in_flight_logs(tracker_expiry, use_filter)
     return patched
 
 
-def _record_masker_in_flight_logs():
+def _has_color_signal(crop):
+    """Recognize monochrome feed loss such as analog snow before using missing color as evidence."""
+    sub = crop[::8, ::8]
+    return bool(sub.size and (np.ptp(sub, axis=2) >= 12).mean() >= 0.05)
+
+
+def _install_filter_pose():
+    import player
+    from sim_training.eval.pole_filter import PoseSamples
+
+    samples = PoseSamples()
+    position_log = player.position_log
+
+    @contextmanager
+    def observe_filter_pose(cf, target_m, rate, max_age, observe_pose=None, observe_xy=None):
+        samples.latest = None
+
+        def receive(*args):
+            samples.observe(*args)
+            if observe_pose is not None:
+                observe_pose(*args)
+
+        with position_log(cf, target_m, rate, max_age, observe_pose=receive, observe_xy=observe_xy) as distance:
+            yield distance
+
+    _set(player, "position_log", observe_filter_pose)
+    return samples.read
+
+
+def _install_tracker_expiry(settings, use_filter=False):
+    import pole_flow
+    from safety_filter import SafePolicy
+
+    build = pole_flow.build_pole_policy
+    if use_filter:
+        from sim_training.eval.pole_filter import CalibratedPoleTracker, configure_pole_filter
+        read_pose = _install_filter_pose()
+
+    def build_with_expiry(*args, **kwargs):
+        policy, inner = build(*args, **kwargs)
+        if not isinstance(policy, SafePolicy) or policy.kind != "kf":
+            raise SystemExit(f"{TAG} tracker expiry requires --cbf with the kf tracker")
+        if use_filter:
+            tracker = CalibratedPoleTracker(settings["miss_limit"], settings["match_radius_m"], pose=read_pose)
+            configure_pole_filter(policy, tracker)
+        else:
+            policy.map = tracker = VisibleMissPoleTracker(settings["miss_limit"], settings["match_radius_m"])
+        plan = policy.plan_frame
+
+        def plan_with_expiry(frame, *args, **kwargs):
+            crop = frame[policy.stats["crop_top"]:] if frame.shape[0] == 480 else frame
+            tracker.frame_usable_for_expiry = _has_color_signal(crop)
+            prior = len(tracker.expired_positions)
+            command = plan(frame, *args, **kwargs)
+            policy.last["expiry_color_signal"] = tracker.frame_usable_for_expiry
+            if expired := tracker.expired_positions[prior:]:
+                policy.last["expired_poles"] = expired
+            if use_filter:
+                policy.last.update(filter_pose_fresh=tracker.pose_fresh, filter_map_fits=tracker.map_fits)
+            return command
+
+        policy.plan_frame = plan_with_expiry
+        return policy, inner
+
+    _set(pole_flow, "build_pole_policy", build_with_expiry)
+    return (["pole_flow.build_pole_policy (filter)", "player.position_log (height and yaw for filter)"] if use_filter
+            else ["pole_flow.build_pole_policy (visible-miss KF tracker)"])
+
+
+def _record_masker_in_flight_logs(tracker_expiry=None, use_filter=False):
     try:
         import flight_log
     except Exception as exc:                            # live() would report this itself
@@ -183,6 +263,13 @@ def _record_masker_in_flight_logs():
             info = dict(masker=_active["masker"], params=_active["params"],
                         source=str(TUNE_FILE) if _active["masker"] == "v2" else "augmentation.augment.pole_mask_hsv")
             (self.directory / "masker.json").write_text(json.dumps(info, indent=1), encoding="utf-8")
+            if tracker_expiry is not None:
+                (self.directory / "tracker_expiry.json").write_text(
+                    json.dumps(tracker_expiry, indent=1), encoding="utf-8")
+            if use_filter:
+                (self.directory / "filter.json").write_text(
+                    json.dumps(dict(filter="calibrated_multiview", pose=["z", "yaw"], per_color=True), indent=1),
+                    encoding="utf-8")
         except OSError as exc:
             print(f"{TAG} could not write masker.json: {exc}")
         return out
@@ -231,6 +318,86 @@ def split_argv(argv):
     return name, rest
 
 
+def _expiry_args(argv, default_miss_limit=None):
+    parser = argparse.ArgumentParser(prog="sim_training.live_v2", add_help=False, allow_abbrev=False)
+    parser.add_argument("--tracker-miss-limit", type=int, default=default_miss_limit)
+    parser.add_argument("--tracker-match-radius", type=float)
+    args, rest = parser.parse_known_args(argv)
+    if args.tracker_miss_limit is None:
+        if args.tracker_match_radius is not None:
+            parser.error("--tracker-match-radius requires --tracker-miss-limit")
+        return None, rest
+    radius = DEFAULT_MATCH_RADIUS_M if args.tracker_match_radius is None else args.tracker_match_radius
+    if args.tracker_miss_limit < 1 or not np.isfinite(radius) or radius <= 0:
+        parser.error("tracker miss limit and match radius must be positive and finite")
+    if rest[:1] != ["live"]:
+        parser.error("tracker expiry is available for the live subcommand")
+    policy_options = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+    policy_options.add_argument("--cbf", type=float)
+    policy_options.add_argument("--tracker", default="kf")
+    policy, _ = policy_options.parse_known_args(rest)
+    if policy.cbf is None or not np.isfinite(policy.cbf) or policy.cbf < 0 or policy.tracker != "kf":
+        parser.error("tracker expiry requires --cbf with a nonnegative clearance and the kf tracker")
+    return dict(miss_limit=args.tracker_miss_limit, match_radius_m=radius), rest
+
+
+def _choose_color(capture, mask_fn):
+    from safety_filter import detect
+
+    votes = deque(maxlen=12)
+    for _ in range(42):
+        ok, frame = capture.read()
+        if not ok:
+            raise OSError("camera stopped returning frames during color selection")
+        crop = frame[110:] if frame.shape[0] == 480 else frame
+        supported = set()
+        if _has_color_signal(crop):
+            for color in ("red", "blue"):
+                mask = mask_fn(crop, color)
+                if np.count_nonzero(mask) / mask.size <= 0.35 and any(
+                        m["range"] <= 2.0 and abs(m["bearing"]) <= np.deg2rad(40) for _, _, m in detect(mask)):
+                    supported.add(color)
+        votes.append(supported)
+        if len(votes) == votes.maxlen:
+            red = sum("red" in sample for sample in votes)
+            blue = sum("blue" in sample for sample in votes)
+            if sum(sample == {"red", "blue"} for sample in votes) >= 8:
+                return "mixed"
+            if red >= 8 and blue <= 2:
+                return "red"
+            if blue >= 8 and red <= 2:
+                return "blue"
+    raise ValueError("unclear pole colors in the preview; select --color red, blue or mixed")
+
+
+def _resolve_color(argv, name, params, auto_default=False):
+    parser = argparse.ArgumentParser(prog="sim_training.live_v2", add_help=False, allow_abbrev=False)
+    parser.add_argument("--color")
+    args, rest = parser.parse_known_args(argv)
+    color = args.color or ("auto" if auto_default else None)
+    if color not in ("auto", "mixed"):
+        return argv
+    if argv[:1] != ["live"] or name != "v2":
+        parser.error("--color auto and mixed require the v2 masker and the live subcommand")
+    if color == "mixed":
+        return argv
+    source = argparse.ArgumentParser(add_help=False, allow_abbrev=False)
+    input_source = source.add_mutually_exclusive_group()
+    input_source.add_argument("--camera", type=int, default=0)
+    input_source.add_argument("--stream-url")
+    camera, _ = source.parse_known_args(rest)
+    try:
+        capture = open_source(camera.camera, camera.stream_url)
+        try:
+            color = _choose_color(capture, make_v2(params))
+        finally:
+            capture.release()
+    except (OSError, ValueError) as exc:
+        raise SystemExit(f"{TAG} automatic pole color check failed: {exc}") from exc
+    print(f"{TAG} automatic pole color: {color}", flush=True)
+    return [*rest, "--color", color]
+
+
 def viewer_process(args):
     """The live window, started by LiveView through _ViewerSubprocess. Display only: never fails the flight."""
     import live_view
@@ -248,14 +415,30 @@ def main(argv=None):
     if argv[:1] == ["--viewer-process"]:
         return viewer_process(argv[1:])
     name, rest = split_argv(argv)
+    if "--help" in rest or "-h" in rest:
+        print(f"{TAG} live options: --color auto|red|blue|mixed, --tracker-miss-limit N, --tracker-match-radius M, --filter")
+        import player
+        return player.main(rest)
+    filter_parser = argparse.ArgumentParser(prog="sim_training.live_v2", add_help=False, allow_abbrev=False)
+    filter_parser.add_argument("--filter", action="store_true")
+    filter_options, rest = filter_parser.parse_known_args(rest)
+    if filter_options.filter and (name != "v2" or rest[:1] != ["live"]):
+        filter_parser.error("--filter requires the v2 masker and the live subcommand")
+    tracker_expiry, rest = _expiry_args(rest, default_miss_limit=10 if filter_options.filter else None)
     try:
         params = load_params() if name == "v2" else {}
     except (OSError, KeyError, ValueError) as exc:
         raise SystemExit(f"{TAG} cannot load the v2 masker parameters from {TUNE_FILE}: {exc}\n"
                          f"{TAG} fix the file, or fly the original mask with --masker v1") from exc
+    rest = _resolve_color(rest, name, params, auto_default=tracker_expiry is not None and name == "v2")
     import player
-    patched = install(name, params)
+    patched = install(name, params, tracker_expiry=tracker_expiry, use_filter=filter_options.filter)
     print(banner(name, params), flush=True)
+    if filter_options.filter:
+        print(f"{TAG} filter: experimental calibrated multi-view pole tracker", flush=True)
+    if tracker_expiry is not None:
+        print(f"{TAG} tracker expiry: {tracker_expiry['miss_limit']} visible misses, "
+              f"{tracker_expiry['match_radius_m']:g} m match radius", flush=True)
     for b in patched:
         print(f"{TAG}   patched {b}")
     return player.main(rest)
