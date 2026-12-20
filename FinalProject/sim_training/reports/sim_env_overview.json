@@ -1,0 +1,19 @@
+{
+ "episodes": 100,
+ "outcomes": {
+  "in_goal": 98,
+  "outside_goal": 2
+ },
+ "median_time_s": 15.496380605697638,
+ "median_frames": 270.0,
+ "median_flips_per_s": 0.06396953843967358,
+ "min_clearance_m": 0.03660756306664126,
+ "motifs": {
+  "empty": 9,
+  "gate": 4,
+  "mixed": 16,
+  "row": 24,
+  "singles": 23,
+  "slalom": 24
+ }
+}

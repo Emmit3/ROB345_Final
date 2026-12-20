@@ -1,0 +1,33 @@
+[sim-then-real-v2-s1] 29282 frames, 30 epochs, lr 0.0003, init D:\My Projects\ROB345_Final\FinalProject\sim_training\checkpoints\sim-pretrain-v2-s1\model.pt
+{"epoch": 1, "train_loss": 0.4809, "val_mae": 0.0689, "val_dir_when_pressed": 0.733}
+{"epoch": 2, "train_loss": 0.4053, "val_mae": 0.0688, "val_dir_when_pressed": 0.723}
+{"epoch": 3, "train_loss": 0.3866, "val_mae": 0.069, "val_dir_when_pressed": 0.724}
+{"epoch": 4, "train_loss": 0.3769, "val_mae": 0.0692, "val_dir_when_pressed": 0.724}
+{"epoch": 5, "train_loss": 0.3764, "val_mae": 0.07, "val_dir_when_pressed": 0.73}
+{"epoch": 6, "train_loss": 0.3686, "val_mae": 0.0699, "val_dir_when_pressed": 0.726}
+{"epoch": 7, "train_loss": 0.3643, "val_mae": 0.0699, "val_dir_when_pressed": 0.729}
+{"epoch": 8, "train_loss": 0.3607, "val_mae": 0.0698, "val_dir_when_pressed": 0.728}
+{"epoch": 9, "train_loss": 0.3571, "val_mae": 0.0699, "val_dir_when_pressed": 0.732}
+{"epoch": 10, "train_loss": 0.3539, "val_mae": 0.0698, "val_dir_when_pressed": 0.735}
+{"epoch": 11, "train_loss": 0.3525, "val_mae": 0.0697, "val_dir_when_pressed": 0.732}
+{"epoch": 12, "train_loss": 0.3476, "val_mae": 0.0695, "val_dir_when_pressed": 0.734}
+{"epoch": 13, "train_loss": 0.3481, "val_mae": 0.0695, "val_dir_when_pressed": 0.731}
+{"epoch": 14, "train_loss": 0.3451, "val_mae": 0.0694, "val_dir_when_pressed": 0.732}
+{"epoch": 15, "train_loss": 0.3459, "val_mae": 0.0694, "val_dir_when_pressed": 0.733}
+{"epoch": 16, "train_loss": 0.3433, "val_mae": 0.0693, "val_dir_when_pressed": 0.733}
+{"epoch": 17, "train_loss": 0.344, "val_mae": 0.0695, "val_dir_when_pressed": 0.735}
+{"epoch": 18, "train_loss": 0.3411, "val_mae": 0.0692, "val_dir_when_pressed": 0.737}
+{"epoch": 19, "train_loss": 0.3414, "val_mae": 0.0691, "val_dir_when_pressed": 0.736}
+{"epoch": 20, "train_loss": 0.3399, "val_mae": 0.0692, "val_dir_when_pressed": 0.738}
+{"epoch": 21, "train_loss": 0.3403, "val_mae": 0.0692, "val_dir_when_pressed": 0.737}
+{"epoch": 22, "train_loss": 0.3432, "val_mae": 0.0691, "val_dir_when_pressed": 0.735}
+{"epoch": 23, "train_loss": 0.3383, "val_mae": 0.0692, "val_dir_when_pressed": 0.737}
+{"epoch": 24, "train_loss": 0.3372, "val_mae": 0.0691, "val_dir_when_pressed": 0.739}
+{"epoch": 25, "train_loss": 0.3372, "val_mae": 0.069, "val_dir_when_pressed": 0.738}
+{"epoch": 26, "train_loss": 0.3375, "val_mae": 0.069, "val_dir_when_pressed": 0.74}
+{"epoch": 27, "train_loss": 0.3375, "val_mae": 0.069, "val_dir_when_pressed": 0.739}
+{"epoch": 28, "train_loss": 0.339, "val_mae": 0.069, "val_dir_when_pressed": 0.739}
+{"epoch": 29, "train_loss": 0.3385, "val_mae": 0.069, "val_dir_when_pressed": 0.74}
+{"epoch": 30, "train_loss": 0.3372, "val_mae": 0.0689, "val_dir_when_pressed": 0.738}
+saved D:\My Projects\ROB345_Final\FinalProject\sim_training\checkpoints\sim-then-real-v2-s1\model.pt
+TEST {"checkpoint": "D:\\My Projects\\ROB345_Final\\FinalProject\\sim_training\\checkpoints\\sim-then-real-v2-s1\\model.pt", "val_mae": 0.0689, "val_dir_when_pressed": 0.738, "test_dir_when_pressed": 0.764, "test_full_dodge": 0.197}

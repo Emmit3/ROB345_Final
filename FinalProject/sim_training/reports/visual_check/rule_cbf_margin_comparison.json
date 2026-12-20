@@ -1,0 +1,83 @@
+{
+  "policy": "rule",
+  "seeds": [
+    5000,
+    5001,
+    5002,
+    5003,
+    5004,
+    5005,
+    5006,
+    5007,
+    5008,
+    5009,
+    5010,
+    5011,
+    5012,
+    5013,
+    5014,
+    5015,
+    5016,
+    5017,
+    5018,
+    5019
+  ],
+  "margin_10cm": {
+    "outcomes": {
+      "in_goal": 12,
+      "timeout": 4,
+      "outside_goal": 3,
+      "collision": 1
+    },
+    "min_clearance_m": -0.0003,
+    "p10_clearance_m": 0.0754,
+    "median_clearance_m": 0.1644
+  },
+  "margin_15cm": {
+    "outcomes": {
+      "in_goal": 9,
+      "timeout": 9,
+      "outside_goal": 2
+    },
+    "min_clearance_m": 0.0891,
+    "p10_clearance_m": 0.1341,
+    "median_clearance_m": 0.1743
+  },
+  "changed_outcomes": [
+    {
+      "seed": 5002,
+      "margin_10cm": "in_goal",
+      "margin_15cm": "timeout"
+    },
+    {
+      "seed": 5006,
+      "margin_10cm": "in_goal",
+      "margin_15cm": "timeout"
+    },
+    {
+      "seed": 5013,
+      "margin_10cm": "collision",
+      "margin_15cm": "timeout"
+    },
+    {
+      "seed": 5014,
+      "margin_10cm": "in_goal",
+      "margin_15cm": "timeout"
+    },
+    {
+      "seed": 5015,
+      "margin_10cm": "in_goal",
+      "margin_15cm": "timeout"
+    },
+    {
+      "seed": 5016,
+      "margin_10cm": "timeout",
+      "margin_15cm": "in_goal"
+    },
+    {
+      "seed": 5019,
+      "margin_10cm": "outside_goal",
+      "margin_15cm": "timeout"
+    }
+  ]
+}

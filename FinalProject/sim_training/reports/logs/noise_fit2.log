@@ -1,0 +1,21 @@
+prepared trial_40: 8 poles
+prepared trial_45: 8 poles
+prepared trial_50: 6 poles
+prepared trial_55: 5 poles
+prepared trial_62: 7 poles
+prepared trial_66: 6 poles
+prepared trial_71: 8 poles
+prepared trial_77: 10 poles
+prepared trial_85: 6 poles
+prepared trial_93: 7 poles
+prepared trial_100: 6 poles
+prepared trial_103: 6 poles
+1700 frames. TARGET (real masker vs map) {"strip_agree": 0.914, "recall": 0.748, "precision": 0.836, "coverage_ratio": 0.94, "coverage_ratio_iqr": 0.644, "base_err": -0.011, "base_abs_err": 0.022}
+0.5039 {"strip_agree": 0.946, "recall": 0.757, "precision": 0.99, "coverage_ratio": 0.925, "coverage_ratio_iqr": 0.329, "base_err": 0.0, "base_abs_err": 0.005} {"edge_px": [0.0, 0.0], "glare_p": 0.6, "glare_frac": [0.0, 0.5], "miss_p": 0.2, "false_p": 0.08, "gap_p": 0.05, "base_raise_px": [-2.0, 6.0], "false_w_px": [8.0, 24.0]}
+0.5066 {"strip_agree": 0.944, "recall": 0.752, "precision": 0.99, "coverage_ratio": 0.909, "coverage_ratio_iqr": 0.324, "base_err": -0.011, "base_abs_err": 0.011} {"edge_px": [0.0, 0.0], "glare_p": 0.6, "glare_frac": [0.0, 0.5], "miss_p": 0.2, "false_p": 0.08, "gap_p": 0.05, "base_raise_px": [0.0, 10.0], "false_w_px": [8.0, 24.0]}
+0.5454 {"strip_agree": 0.948, "recall": 0.762, "precision": 0.995, "coverage_ratio": 0.925, "coverage_ratio_iqr": 0.307, "base_err": 0.0, "base_abs_err": 0.005} {"edge_px": [0.0, 0.0], "glare_p": 0.6, "glare_frac": [0.0, 0.5], "miss_p": 0.2, "false_p": 0.03, "gap_p": 0.05, "base_raise_px": [-2.0, 6.0], "false_w_px": [8.0, 24.0]}
+0.551 {"strip_agree": 0.947, "recall": 0.757, "precision": 0.996, "coverage_ratio": 0.907, "coverage_ratio_iqr": 0.305, "base_err": -0.011, "base_abs_err": 0.011} {"edge_px": [0.0, 0.0], "glare_p": 0.6, "glare_frac": [0.0, 0.5], "miss_p": 0.2, "false_p": 0.03, "gap_p": 0.05, "base_raise_px": [0.0, 10.0], "false_w_px": [8.0, 24.0]}
+0.5988 {"strip_agree": 0.951, "recall": 0.786, "precision": 0.987, "coverage_ratio": 0.938, "coverage_ratio_iqr": 0.306, "base_err": 0.0, "base_abs_err": 0.0} {"edge_px": [0.0, 0.0], "glare_p": 0.6, "glare_frac": [0.0, 0.5], "miss_p": 0.2, "false_p": 0.08, "gap_p": 0.05, "base_raise_px": [0.0, 0.0], "false_w_px": [8.0, 24.0]}
+wrote D:\My Projects\ROB345_Final\FinalProject\sim_training\scene\noise_v2.json
+
+[exited with code 0]

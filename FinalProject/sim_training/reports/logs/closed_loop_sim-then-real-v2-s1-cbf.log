@@ -1,0 +1,14 @@
+sim-then-real-v2-s1-cbf: 100 courses from seed 5000, 6 workers, timing autonomous, noise D:\My Projects\ROB345_Final\FinalProject\sim_training\scene\noise_v2.json
+  10/100 courses, 19 s, {'outside_goal': 4, 'timeout': 4, 'in_goal': 2}
+  20/100 courses, 25 s, {'outside_goal': 10, 'timeout': 7, 'in_goal': 3}
+  30/100 courses, 32 s, {'outside_goal': 16, 'timeout': 10, 'in_goal': 4}
+  40/100 courses, 40 s, {'outside_goal': 19, 'timeout': 16, 'in_goal': 5}
+  50/100 courses, 46 s, {'outside_goal': 20, 'timeout': 19, 'in_goal': 10, 'left_turf': 1}
+  60/100 courses, 53 s, {'outside_goal': 23, 'timeout': 23, 'in_goal': 13, 'left_turf': 1}
+  70/100 courses, 60 s, {'outside_goal': 25, 'timeout': 25, 'in_goal': 19, 'left_turf': 1}
+  80/100 courses, 67 s, {'outside_goal': 29, 'timeout': 27, 'in_goal': 23, 'left_turf': 1}
+  90/100 courses, 74 s, {'outside_goal': 32, 'timeout': 33, 'in_goal': 24, 'left_turf': 1}
+  100/100 courses, 81 s, {'outside_goal': 35, 'timeout': 34, 'in_goal': 28, 'left_turf': 1, 'collision': 2}
+sim-then-real-v2-s1-cbf: in_goal 28.0% (28/100) | outside 35.0% | collision 2.0% | left_turf 1.0% | timeout 34.0% | med clearance 0.153 m | med finish 19.0 s | flips 0.67/s | 4.25 s/course
+  decisions 14.89/s (gap median 64.3 ms), policy steps 17.71/s, capture-to-dispatch median 36.4 ms, image-to-command median 44.7 ms
+saved D:\My Projects\ROB345_Final\FinalProject\sim_training\reports\closed_loop_sim-then-real-v2-s1-cbf.json

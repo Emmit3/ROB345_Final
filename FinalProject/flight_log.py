@@ -4,6 +4,7 @@ import math
 import sys
 import time
 from bisect import bisect_right
+from pathlib import Path
 from queue import Full, Queue
 from threading import Thread
 
@@ -16,7 +17,9 @@ from real_eval import MIN_HEADING_SPEED, add_motion, checkpoint_info, json_lines
 class FlightLog:
     def __init__(self, directory, checkpoint, target, crop_top):
         self.directory = directory
-        self.checkpoint = checkpoint_info(checkpoint)
+        # `rule` (player.py live --model rule) flies without a checkpoint file to hash
+        self.checkpoint = checkpoint_info(checkpoint) if Path(checkpoint).is_file() else \
+            {"checkpoint": str(checkpoint), "checkpoint_sha256": None}
         self.target = target
         self.crop_top = crop_top
         self.poses = []

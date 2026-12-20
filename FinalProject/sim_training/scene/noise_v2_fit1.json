@@ -1,0 +1,41 @@
+{
+ "masker": "v2",
+ "masker_params": {
+  "s_drop": 20,
+  "v_drop": 40,
+  "hue_widen": 6,
+  "grow_iters": 0
+ },
+ "target": {
+  "strip_agree": 0.9135661764705882,
+  "recall": 0.7484735413839891,
+  "precision": 0.8356371899261503,
+  "coverage_ratio": 0.9397689700126648,
+  "coverage_ratio_iqr": 0.6440776586532593,
+  "base_err": -0.010810792446136475,
+  "base_abs_err": 0.021621644496917725
+ },
+ "params": {
+  "edge_px": [
+   0.0,
+   9.0
+  ],
+  "glare_p": 0.3,
+  "glare_frac": [
+   0.0,
+   0.3
+  ],
+  "miss_p": 0.08,
+  "false_p": 0.08,
+  "gap_p": 0.05
+ },
+ "stats": {
+  "strip_agree": 0.9461764705882353,
+  "recall": 0.7520352781546812,
+  "precision": 0.9995491433724075,
+  "coverage_ratio": 0.7388739585876465,
+  "coverage_ratio_iqr": 0.2930796146392822,
+  "base_err": 0.0,
+  "base_abs_err": 0.0
+ }
+}

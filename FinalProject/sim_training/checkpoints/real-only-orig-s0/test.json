@@ -1,0 +1,7 @@
+{
+ "checkpoint": "D:\\My Projects\\ROB345_Final\\FinalProject\\sim_training\\checkpoints\\real-only-orig-s0\\model.pt",
+ "val_mae": 0.0725,
+ "val_dir_when_pressed": 0.726,
+ "test_dir_when_pressed": 0.754,
+ "test_full_dodge": 0.171
+}

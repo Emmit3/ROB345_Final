@@ -1,0 +1,10 @@
+{
+  "source": "PROVISIONAL until scene/measure_poles.py: radius from safety_filter.py (978 real sightings); blue_bottom/top are placeholders for the black base height and pole height",
+  "pole_radius_m": 0.053,
+  "blue_bottom_m": 0.05,
+  "blue_top_m": 1.5,
+  "guard_radius_m": 0.12,
+  "camera_offset_m": [0.055, 0.0, 0.038],
+  "course": {"x_min": 0.6, "x_max": 2.8, "y_half": 1.0, "goal_x": 3.05, "goal_half": 0.25,
+             "turf_y": [-2.554, 1.323]}
+}

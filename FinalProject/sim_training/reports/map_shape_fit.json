@@ -1,0 +1,85 @@
+{
+ "rows": [
+  {
+   "pitch_sign": 1,
+   "roll_sign": 1,
+   "blue_bottom": 0.02,
+   "radius": 0.045,
+   "iou": 0.21359719191665208,
+   "missed": 0.7021319448854153,
+   "extra": 0.5846170025737957
+  },
+  {
+   "pitch_sign": 1,
+   "roll_sign": 1,
+   "blue_bottom": 0.02,
+   "radius": 0.053,
+   "iou": 0.33085379918048546,
+   "missed": 0.5407526594615842,
+   "extra": 0.4615528402766121
+  },
+  {
+   "pitch_sign": 1,
+   "roll_sign": 1,
+   "blue_bottom": 0.05,
+   "radius": 0.045,
+   "iou": 0.26080607104459913,
+   "missed": 0.6370126124472383,
+   "extra": 0.5257659590241691
+  },
+  {
+   "pitch_sign": 1,
+   "roll_sign": 1,
+   "blue_bottom": 0.05,
+   "radius": 0.053,
+   "iou": 0.32317503690957833,
+   "missed": 0.5612965389167824,
+   "extra": 0.45864362982238815
+  },
+  {
+   "pitch_sign": 1,
+   "roll_sign": 1,
+   "blue_bottom": 0.08,
+   "radius": 0.045,
+   "iou": 0.34043697003066237,
+   "missed": 0.5171438715224542,
+   "extra": 0.46558052946527395
+  },
+  {
+   "pitch_sign": 1,
+   "roll_sign": 1,
+   "blue_bottom": 0.08,
+   "radius": 0.053,
+   "iou": 0.37175380694889276,
+   "missed": 0.5052212801873955,
+   "extra": 0.40015278852683306
+  },
+  {
+   "pitch_sign": 1,
+   "roll_sign": 1,
+   "blue_bottom": 0.11,
+   "radius": 0.045,
+   "iou": 0.34189003769963167,
+   "missed": 0.548440834134827,
+   "extra": 0.4097172818863923
+  },
+  {
+   "pitch_sign": 1,
+   "roll_sign": 1,
+   "blue_bottom": 0.11,
+   "radius": 0.053,
+   "iou": 0.3834883808784533,
+   "missed": 0.5150376772073407,
+   "extra": 0.3402754962004207
+  }
+ ],
+ "best": {
+  "pitch_sign": 1,
+  "roll_sign": 1,
+  "blue_bottom": 0.11,
+  "radius": 0.053,
+  "iou": 0.3834883808784533,
+  "missed": 0.5150376772073407,
+  "extra": 0.3402754962004207
+ }
+}

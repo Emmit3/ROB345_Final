@@ -1,0 +1,46 @@
+{
+  "total": {
+    "in_goal": 59,
+    "outside_goal": 16,
+    "collision": 2,
+    "left_turf": 0,
+    "timeout": 23,
+    "error": 0
+  },
+  "by_motif": {
+    "singles": {
+      "in_goal": 21,
+      "timeout": 4
+    },
+    "gate": {
+      "in_goal": 7,
+      "outside_goal": 2,
+      "timeout": 6,
+      "collision": 1
+    },
+    "slalom": {
+      "in_goal": 11,
+      "timeout": 6,
+      "outside_goal": 6
+    },
+    "mixed": {
+      "in_goal": 6,
+      "timeout": 5,
+      "outside_goal": 5
+    },
+    "row": {
+      "collision": 1,
+      "in_goal": 10,
+      "timeout": 2,
+      "outside_goal": 3
+    },
+    "empty": {
+      "in_goal": 4
+    }
+  },
+  "replay_seeds": {
+    "outside_goal": 5008,
+    "timeout": 5016,
+    "collision": 5013
+  }
+}

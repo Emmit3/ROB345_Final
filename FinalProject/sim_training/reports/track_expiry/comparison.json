@@ -1,0 +1,636 @@
+{
+  "rule": "Consecutive visible misses, with a 0.10 m match radius",
+  "cases": {
+    "Rule, original courses, 8 misses": {
+      "seed": 5000,
+      "courses": 100,
+      "miss_limit": 8,
+      "before": {
+        "crossed": 75,
+        "in_goal": 59,
+        "collisions": 2,
+        "timeouts": 23,
+        "left_turf": 0,
+        "p10_clearance_m": 0.1026
+      },
+      "after": {
+        "crossed": 92,
+        "in_goal": 75,
+        "collisions": 0,
+        "timeouts": 8,
+        "left_turf": 0,
+        "p10_clearance_m": 0.0994
+      },
+      "expired_tracks": 286,
+      "courses_with_expiry": 90,
+      "changed": [
+        {
+          "seed": 5001,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5010,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5013,
+          "before": "collision",
+          "after": "timeout"
+        },
+        {
+          "seed": 5020,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5021,
+          "before": "collision",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5022,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5037,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5041,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5044,
+          "before": "timeout",
+          "after": "outside_goal"
+        },
+        {
+          "seed": 5046,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5050,
+          "before": "timeout",
+          "after": "outside_goal"
+        },
+        {
+          "seed": 5056,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5058,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5060,
+          "before": "outside_goal",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5062,
+          "before": "timeout",
+          "after": "outside_goal"
+        },
+        {
+          "seed": 5065,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5079,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5082,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5085,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5086,
+          "before": "outside_goal",
+          "after": "timeout"
+        },
+        {
+          "seed": 5087,
+          "before": "timeout",
+          "after": "in_goal"
+        }
+      ],
+      "resolved_collisions": [
+        5013,
+        5021
+      ],
+      "new_collisions": []
+    },
+    "Sim-only v2 seed 1, original courses, 8 misses": {
+      "seed": 5000,
+      "courses": 100,
+      "miss_limit": 8,
+      "before": {
+        "crossed": 74,
+        "in_goal": 43,
+        "collisions": 2,
+        "timeouts": 23,
+        "left_turf": 1,
+        "p10_clearance_m": 0.06
+      },
+      "after": {
+        "crossed": 89,
+        "in_goal": 58,
+        "collisions": 2,
+        "timeouts": 8,
+        "left_turf": 1,
+        "p10_clearance_m": 0.0647
+      },
+      "expired_tracks": 287,
+      "courses_with_expiry": 94,
+      "changed": [
+        {
+          "seed": 5001,
+          "before": "outside_goal",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5002,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5005,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5010,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5020,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5022,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5023,
+          "before": "timeout",
+          "after": "outside_goal"
+        },
+        {
+          "seed": 5037,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5041,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5044,
+          "before": "timeout",
+          "after": "outside_goal"
+        },
+        {
+          "seed": 5046,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5061,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5062,
+          "before": "timeout",
+          "after": "outside_goal"
+        },
+        {
+          "seed": 5065,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5069,
+          "before": "outside_goal",
+          "after": "collision"
+        },
+        {
+          "seed": 5076,
+          "before": "collision",
+          "after": "timeout"
+        },
+        {
+          "seed": 5087,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5090,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5091,
+          "before": "outside_goal",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5095,
+          "before": "timeout",
+          "after": "in_goal"
+        }
+      ],
+      "resolved_collisions": [
+        5076
+      ],
+      "new_collisions": [
+        5069
+      ]
+    },
+    "Rule, fresh courses, 8 misses": {
+      "seed": 5100,
+      "courses": 100,
+      "miss_limit": 8,
+      "before": {
+        "crossed": 77,
+        "in_goal": 67,
+        "collisions": 1,
+        "timeouts": 22,
+        "left_turf": 0,
+        "p10_clearance_m": 0.0892
+      },
+      "after": {
+        "crossed": 90,
+        "in_goal": 79,
+        "collisions": 1,
+        "timeouts": 9,
+        "left_turf": 0,
+        "p10_clearance_m": 0.1011
+      },
+      "expired_tracks": 256,
+      "courses_with_expiry": 85,
+      "changed": [
+        {
+          "seed": 5104,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5113,
+          "before": "outside_goal",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5135,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5140,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5155,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5156,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5160,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5164,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5165,
+          "before": "timeout",
+          "after": "outside_goal"
+        },
+        {
+          "seed": 5166,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5169,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5177,
+          "before": "timeout",
+          "after": "outside_goal"
+        },
+        {
+          "seed": 5184,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5191,
+          "before": "timeout",
+          "after": "in_goal"
+        }
+      ],
+      "resolved_collisions": [],
+      "new_collisions": []
+    },
+    "Rule, original courses, 16 misses": {
+      "seed": 5000,
+      "courses": 100,
+      "miss_limit": 16,
+      "before": {
+        "crossed": 75,
+        "in_goal": 59,
+        "collisions": 2,
+        "timeouts": 23,
+        "left_turf": 0,
+        "p10_clearance_m": 0.1026
+      },
+      "after": {
+        "crossed": 93,
+        "in_goal": 74,
+        "collisions": 0,
+        "timeouts": 7,
+        "left_turf": 0,
+        "p10_clearance_m": 0.1008
+      },
+      "expired_tracks": 204,
+      "courses_with_expiry": 79,
+      "changed": [
+        {
+          "seed": 5001,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5010,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5013,
+          "before": "collision",
+          "after": "timeout"
+        },
+        {
+          "seed": 5020,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5021,
+          "before": "collision",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5022,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5037,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5041,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5044,
+          "before": "timeout",
+          "after": "outside_goal"
+        },
+        {
+          "seed": 5046,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5050,
+          "before": "timeout",
+          "after": "outside_goal"
+        },
+        {
+          "seed": 5056,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5058,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5062,
+          "before": "timeout",
+          "after": "outside_goal"
+        },
+        {
+          "seed": 5065,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5079,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5082,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5085,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5087,
+          "before": "timeout",
+          "after": "in_goal"
+        }
+      ],
+      "resolved_collisions": [
+        5013,
+        5021
+      ],
+      "new_collisions": []
+    },
+    "Sim-only v2 seed 1, original courses, 16 misses": {
+      "seed": 5000,
+      "courses": 100,
+      "miss_limit": 16,
+      "before": {
+        "crossed": 74,
+        "in_goal": 43,
+        "collisions": 2,
+        "timeouts": 23,
+        "left_turf": 1,
+        "p10_clearance_m": 0.06
+      },
+      "after": {
+        "crossed": 86,
+        "in_goal": 55,
+        "collisions": 1,
+        "timeouts": 12,
+        "left_turf": 1,
+        "p10_clearance_m": 0.064
+      },
+      "expired_tracks": 228,
+      "courses_with_expiry": 89,
+      "changed": [
+        {
+          "seed": 5002,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5005,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5010,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5020,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5022,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5037,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5041,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5044,
+          "before": "timeout",
+          "after": "outside_goal"
+        },
+        {
+          "seed": 5046,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5061,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5062,
+          "before": "timeout",
+          "after": "outside_goal"
+        },
+        {
+          "seed": 5065,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5069,
+          "before": "outside_goal",
+          "after": "timeout"
+        },
+        {
+          "seed": 5076,
+          "before": "collision",
+          "after": "timeout"
+        },
+        {
+          "seed": 5087,
+          "before": "timeout",
+          "after": "in_goal"
+        },
+        {
+          "seed": 5091,
+          "before": "outside_goal",
+          "after": "in_goal"
+        }
+      ],
+      "resolved_collisions": [
+        5076
+      ],
+      "new_collisions": []
+    }
+  },
+  "replay_cases": [
+    {
+      "seed": 5016,
+      "before": "timeout",
+      "after": "timeout",
+      "before_x": 0.949,
+      "after_x": 1.832,
+      "expired_tracks": 4
+    },
+    {
+      "seed": 5041,
+      "before": "timeout",
+      "after": "in_goal",
+      "before_x": 1.089,
+      "after_x": 3.051,
+      "expired_tracks": 5
+    },
+    {
+      "seed": 5013,
+      "before": "collision",
+      "after": "timeout",
+      "before_x": 0.636,
+      "after_x": 0.51,
+      "expired_tracks": 1
+    },
+    {
+      "seed": 5021,
+      "before": "collision",
+      "after": "in_goal",
+      "before_x": 1.633,
+      "after_x": 3.051,
+      "expired_tracks": 2
+    }
+  ]
+}

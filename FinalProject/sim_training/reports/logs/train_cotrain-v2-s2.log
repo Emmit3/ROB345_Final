@@ -1,0 +1,16 @@
+cotrain: sim 533065 + real 29282 x8
+[cotrain-v2-s2] 767321 frames, 12 epochs, lr 0.001, init None
+{"epoch": 1, "train_loss": 0.4954, "val_mae": 0.0678, "val_dir_when_pressed": 0.729}
+{"epoch": 2, "train_loss": 0.3191, "val_mae": 0.0649, "val_dir_when_pressed": 0.748}
+{"epoch": 3, "train_loss": 0.3005, "val_mae": 0.0637, "val_dir_when_pressed": 0.764}
+{"epoch": 4, "train_loss": 0.2832, "val_mae": 0.0624, "val_dir_when_pressed": 0.767}
+{"epoch": 5, "train_loss": 0.2671, "val_mae": 0.0615, "val_dir_when_pressed": 0.764}
+{"epoch": 6, "train_loss": 0.2561, "val_mae": 0.0615, "val_dir_when_pressed": 0.762}
+{"epoch": 7, "train_loss": 0.2493, "val_mae": 0.0614, "val_dir_when_pressed": 0.756}
+{"epoch": 8, "train_loss": 0.2445, "val_mae": 0.0613, "val_dir_when_pressed": 0.758}
+{"epoch": 9, "train_loss": 0.2412, "val_mae": 0.0614, "val_dir_when_pressed": 0.756}
+{"epoch": 10, "train_loss": 0.2382, "val_mae": 0.0613, "val_dir_when_pressed": 0.754}
+{"epoch": 11, "train_loss": 0.2366, "val_mae": 0.0614, "val_dir_when_pressed": 0.755}
+{"epoch": 12, "train_loss": 0.2362, "val_mae": 0.0614, "val_dir_when_pressed": 0.758}
+saved D:\My Projects\ROB345_Final\FinalProject\sim_training\checkpoints\cotrain-v2-s2\model.pt
+TEST {"checkpoint": "D:\\My Projects\\ROB345_Final\\FinalProject\\sim_training\\checkpoints\\cotrain-v2-s2\\model.pt", "val_mae": 0.0614, "val_dir_when_pressed": 0.758, "test_dir_when_pressed": 0.78, "test_full_dodge": 0.236}

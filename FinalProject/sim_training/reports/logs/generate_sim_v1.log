@@ -1,0 +1,22 @@
+100/2000 flights, 26754 frames, 23 s, {'in_goal': 99, 'outside_goal': 1}
+200/2000 flights, 53525 frames, 43 s, {'in_goal': 197, 'outside_goal': 3}
+300/2000 flights, 80319 frames, 162 s, {'in_goal': 295, 'outside_goal': 5}
+400/2000 flights, 107175 frames, 293 s, {'in_goal': 394, 'outside_goal': 6}
+500/2000 flights, 133991 frames, 367 s, {'in_goal': 492, 'outside_goal': 8}
+600/2000 flights, 160778 frames, 446 s, {'in_goal': 588, 'outside_goal': 12}
+700/2000 flights, 187539 frames, 585 s, {'in_goal': 687, 'outside_goal': 13}
+800/2000 flights, 214262 frames, 675 s, {'in_goal': 785, 'outside_goal': 15}
+900/2000 flights, 240991 frames, 778 s, {'in_goal': 884, 'outside_goal': 16}
+1000/2000 flights, 267730 frames, 865 s, {'in_goal': 982, 'outside_goal': 18}
+1100/2000 flights, 294568 frames, 972 s, {'in_goal': 1079, 'outside_goal': 21}
+1200/2000 flights, 321330 frames, 1024 s, {'in_goal': 1174, 'outside_goal': 26}
+1300/2000 flights, 348201 frames, 1051 s, {'in_goal': 1270, 'outside_goal': 30}
+1400/2000 flights, 374943 frames, 1074 s, {'in_goal': 1370, 'outside_goal': 30}
+1500/2000 flights, 401729 frames, 1097 s, {'in_goal': 1464, 'outside_goal': 36}
+1600/2000 flights, 428452 frames, 1117 s, {'in_goal': 1564, 'outside_goal': 36}
+1700/2000 flights, 455288 frames, 1145 s, {'in_goal': 1661, 'outside_goal': 39}
+1800/2000 flights, 482075 frames, 1194 s, {'in_goal': 1760, 'outside_goal': 40}
+1900/2000 flights, 509008 frames, 1225 s, {'in_goal': 1853, 'outside_goal': 47}
+2000/2000 flights, 535796 frames, 1251 s, {'in_goal': 1948, 'outside_goal': 52}
+
+[exited with code 0]

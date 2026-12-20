@@ -1,0 +1,83 @@
+{
+  "source": "motion/fit.py: per-flight second-order fits on 66 own demo flights (trials 39+); value = median, range = 10th-90th percentile",
+  "forward": {
+    "gain": 1.008,
+    "wn": 6.5,
+    "zeta": 0.5,
+    "delay_s": 0.08,
+    "wobble_std": 0.0117,
+    "range": {
+      "gain": [
+        0.9941,
+        1.0186
+      ],
+      "wn": [
+        5.5,
+        7.5
+      ],
+      "zeta": [
+        0.5,
+        0.6
+      ],
+      "delay_s": [
+        0.02,
+        0.1
+      ],
+      "wobble_std": [
+        0.0099,
+        0.0145
+      ]
+    }
+  },
+  "lateral": {
+    "gain": 0.951,
+    "wn": 6.5,
+    "zeta": 0.5,
+    "delay_s": 0.08,
+    "wobble_std": 0.0189,
+    "range": {
+      "gain": [
+        0.8742,
+        0.986
+      ],
+      "wn": [
+        5.5,
+        6.5
+      ],
+      "zeta": [
+        0.4,
+        0.5
+      ],
+      "delay_s": [
+        0.04,
+        0.1
+      ],
+      "wobble_std": [
+        0.0151,
+        0.022
+      ]
+    }
+  },
+  "wobble_tau_s": 0.3,
+  "tilt": {
+    "nose_down_deg_per_mps2": 4.128,
+    "left_down_deg_per_mps2": 4.321
+  },
+  "height_m": [
+    0.53,
+    0.57
+  ],
+  "heading": {
+    "source": "100 own demo flights: per-flight linear yaw drift |rate| median 0.046, p90 0.295, max 1.41 deg/s; residual wander std median 1.33, p90 3.84 deg; mixture tuned so the per-flight 5-95 pct yaw span matches real (median 4.6, p75 5.7, p90 18.3 deg): sim 3.6 / 6.5 / 14.0",
+    "yaw0_std_deg": 2.0,
+    "rate_mix_p": 0.15,
+    "rate_std_deg_s": [
+      0.05,
+      1.4
+    ],
+    "wander_std_deg_median": 1.2,
+    "wander_std_log_sigma": 0.8,
+    "wander_tau_s": 2.0,
+    "max_abs_deg": 30.0
+  }
+}

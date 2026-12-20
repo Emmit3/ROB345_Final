@@ -1,0 +1,14 @@
+cotrain-v2-s1-cbf: 100 courses from seed 5000, 6 workers, timing autonomous, noise D:\My Projects\ROB345_Final\FinalProject\sim_training\scene\noise_v2.json
+  10/100 courses, 22 s, {'outside_goal': 4, 'in_goal': 3, 'timeout': 3}
+  20/100 courses, 32 s, {'outside_goal': 8, 'in_goal': 5, 'timeout': 7}
+  30/100 courses, 40 s, {'outside_goal': 12, 'in_goal': 7, 'timeout': 11}
+  40/100 courses, 50 s, {'outside_goal': 15, 'in_goal': 9, 'timeout': 16}
+  50/100 courses, 57 s, {'outside_goal': 16, 'in_goal': 14, 'timeout': 20}
+  60/100 courses, 64 s, {'outside_goal': 20, 'in_goal': 18, 'timeout': 22}
+  70/100 courses, 86 s, {'outside_goal': 22, 'in_goal': 25, 'timeout': 23}
+  80/100 courses, 137 s, {'outside_goal': 28, 'in_goal': 27, 'timeout': 25}
+  90/100 courses, 145 s, {'outside_goal': 30, 'in_goal': 30, 'timeout': 30}
+  100/100 courses, 150 s, {'outside_goal': 33, 'in_goal': 34, 'timeout': 32, 'collision': 1}
+cotrain-v2-s1-cbf: in_goal 34.0% (34/100) | outside 33.0% | collision 1.0% | left_turf 0.0% | timeout 32.0% | med clearance 0.151 m | med finish 17.0 s | flips 0.61/s | 5.03 s/course
+  decisions 14.89/s (gap median 64.2 ms), policy steps 17.71/s, capture-to-dispatch median 36.3 ms, image-to-command median 44.8 ms
+saved D:\My Projects\ROB345_Final\FinalProject\sim_training\reports\closed_loop_cotrain-v2-s1-cbf.json

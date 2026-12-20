@@ -1,0 +1,1235 @@
+{
+ "name": "rule-cbf15-first20",
+ "created": "2026-12-20 02:54:47",
+ "command": "D:\\My Projects\\ROB345_Final\\FinalProject\\sim_training\\eval\\closed_loop.py --policy rule --cbf 0.15 --courses 20 --seed 5000 --workers 1 --name rule-cbf15-first20 --out sim_training/reports/visual_check/rule_cbf15_first20.json",
+ "config": {
+  "policy": "rule",
+  "checkpoint": null,
+  "rules": "plain",
+  "cbf": 0.15,
+  "tracker": "kf",
+  "samples": 1,
+  "seed": 5000,
+  "courses": 20,
+  "noise": {
+   "edge_px": [
+    0.0,
+    0.0
+   ],
+   "glare_p": 0.6,
+   "glare_frac": [
+    0.0,
+    0.5
+   ],
+   "miss_p": 0.2,
+   "false_p": 0.08,
+   "gap_p": 0.05,
+   "base_raise_px": [
+    -2.0,
+    6.0
+   ],
+   "false_w_px": [
+    8.0,
+    24.0
+   ]
+  },
+  "noise_source": "D:\\My Projects\\ROB345_Final\\FinalProject\\sim_training\\scene\\noise_v2.json",
+  "clean": false,
+  "profile": "autonomous",
+  "camera_period": 0.032,
+  "pose_rate": 20.0,
+  "flow_scale": [
+   0.85,
+   1.2
+  ],
+  "seconds": 25.0,
+  "device": "cpu",
+  "workers": 1,
+  "trajectories": false,
+  "heading": true,
+  "versions": {
+   "sim_training/env.py": "66bc017bca32",
+   "sim_training/motion/model.py": "6c89e3532e27",
+   "sim_training/motion/params.json": "cc3315444597",
+   "sim_training/motion/timing.py": "ac96ccece1fa",
+   "sim_training/motion/timing.npz": "c561c90671f5",
+   "sim_training/scene/layouts.py": "ac55d0d41492",
+   "sim_training/scene/pole_camera.py": "9b7656061807",
+   "sim_training/scene/fisheye.py": "86faff6608df",
+   "sim_training/scene/mask_noise.py": "00ae3b79cd8f",
+   "sim_training/scene/scene.json": "7e33f04510ab",
+   "sim_training/expert/planner.py": "106c3563d4d0",
+   "sim_training/eval/closed_loop.py": "a4ab47581a9f",
+   "pole_flow.py": "6a66605e54e5",
+   "rule_policy.py": "252ad59b75a0",
+   "safety_filter.py": "283a159d1625",
+   "pole_features.py": "743b44e7a85d",
+   "sim_training/scene/noise_v2.json": "20e161435cb9"
+  }
+ },
+ "summary": {
+  "courses": 20,
+  "counts": {
+   "in_goal": 9,
+   "outside_goal": 2,
+   "collision": 0,
+   "left_turf": 0,
+   "timeout": 9,
+   "error": 0
+  },
+  "rates": {
+   "in_goal": 0.45,
+   "outside_goal": 0.1,
+   "collision": 0.0,
+   "left_turf": 0.0,
+   "timeout": 0.45
+  },
+  "in_goal_rate": 0.45,
+  "median_min_clearance_m": 0.1743,
+  "p10_min_clearance_m": 0.1341,
+  "courses_with_poles": 20,
+  "median_time_to_goal_s": 17.53,
+  "median_time_to_line_s": 17.53,
+  "median_flips_per_s": 0.188,
+  "mean_flips_per_s": 0.227,
+  "median_sign_flips_per_s": 0.518,
+  "wall_s": 153.6,
+  "median_wall_s_per_course": 4.264,
+  "worker_s_per_course": 7.681,
+  "cbf_intervention_rate": 0.6229,
+  "rule_override_rate": 0.0,
+  "repeat_send_fraction": 0.0426,
+  "unsent_step_fraction": 0.1913
+ },
+ "timing": {
+  "decisions_per_s": 14.96,
+  "policy_steps_per_s": 17.71,
+  "camera_frames_per_s": 31.33,
+  "decision_gap": {
+   "n": 6342,
+   "median_ms": 64.1,
+   "p10_ms": 50.5,
+   "p90_ms": 86.1,
+   "mean_ms": 66.9
+  },
+  "capture_to_dispatch": {
+   "n": 6362,
+   "median_ms": 36.5,
+   "p10_ms": 30.5,
+   "p90_ms": 48.2,
+   "mean_ms": 37.7
+  },
+  "policy_step_gap": {
+   "n": 7512,
+   "median_ms": 58.9,
+   "p10_ms": 32.0,
+   "p90_ms": 74.7,
+   "mean_ms": 56.5
+  },
+  "image_to_command": {
+   "n": 6362,
+   "median_ms": 44.8,
+   "p10_ms": 32.5,
+   "p90_ms": 74.7,
+   "mean_ms": 51.0
+  },
+  "profile_reference": {
+   "decision_gap": {
+    "n": 5500,
+    "median_ms": 64.3,
+    "p10_ms": 50.5,
+    "p90_ms": 87.2,
+    "mean_ms": 67.3
+   },
+   "capture_to_dispatch": {
+    "n": 5522,
+    "median_ms": 36.8,
+    "p10_ms": 30.7,
+    "p90_ms": 52.7,
+    "mean_ms": 39.4
+   }
+  }
+ },
+ "courses": [
+  {
+   "course": 0,
+   "seed": 5000,
+   "motif": "singles",
+   "n_poles": 2,
+   "poles": [
+    [
+     0.644,
+     -0.433
+    ],
+    [
+     2.368,
+     -0.019
+    ]
+   ],
+   "flow_scale": 0.8956,
+   "height": 0.556,
+   "start_y": 0.0256,
+   "lateral": {
+    "gain": 0.8747,
+    "wn": 5.9867,
+    "zeta": 0.4803,
+    "delay_s": 0.0989,
+    "wobble_std": 0.0204
+   },
+   "outcome": "in_goal",
+   "t_end": 16.074,
+   "min_clearance": 0.1912,
+   "contact": null,
+   "final_pos": [
+    3.05,
+    0.031
+   ],
+   "final_yaw_deg": -1.25,
+   "frames": 505,
+   "decisions": 239,
+   "policy_steps": 284,
+   "flips_per_s": 0.187,
+   "sign_flips_per_s": 0.311,
+   "mean_abs_vy": 0.0496,
+   "cbf_interventions": 75,
+   "rule_overrides": 0,
+   "side_changes": 10,
+   "repeat_sends": 11,
+   "unsent_steps": 56,
+   "wall_s": 4.424
+  },
+  {
+   "course": 1,
+   "seed": 5001,
+   "motif": "singles",
+   "n_poles": 3,
+   "poles": [
+    [
+     0.744,
+     -0.609
+    ],
+    [
+     1.883,
+     0.094
+    ],
+    [
+     2.292,
+     0.134
+    ]
+   ],
+   "flow_scale": 1.1598,
+   "height": 0.536,
+   "start_y": 0.0717,
+   "lateral": {
+    "gain": 0.973,
+    "wn": 5.9473,
+    "zeta": 0.4485,
+    "delay_s": 0.0996,
+    "wobble_std": 0.016
+   },
+   "outcome": "timeout",
+   "t_end": 25.009,
+   "min_clearance": 0.2936,
+   "contact": null,
+   "final_pos": [
+    1.528,
+    -0.24
+   ],
+   "final_yaw_deg": -2.48,
+   "frames": 785,
+   "decisions": 376,
+   "policy_steps": 443,
+   "flips_per_s": 0.12,
+   "sign_flips_per_s": 0.72,
+   "mean_abs_vy": 0.0227,
+   "cbf_interventions": 342,
+   "rule_overrides": 0,
+   "side_changes": 23,
+   "repeat_sends": 20,
+   "unsent_steps": 87,
+   "wall_s": 5.967
+  },
+  {
+   "course": 2,
+   "seed": 5002,
+   "motif": "gate",
+   "n_poles": 4,
+   "poles": [
+    [
+     1.153,
+     -0.351
+    ],
+    [
+     1.233,
+     0.23
+    ],
+    [
+     1.824,
+     -0.695
+    ],
+    [
+     1.904,
+     -0.114
+    ]
+   ],
+   "flow_scale": 0.9623,
+   "height": 0.545,
+   "start_y": -0.0141,
+   "lateral": {
+    "gain": 0.8857,
+    "wn": 6.265,
+    "zeta": 0.488,
+    "delay_s": 0.0617,
+    "wobble_std": 0.0177
+   },
+   "outcome": "timeout",
+   "t_end": 25.028,
+   "min_clearance": 0.1756,
+   "contact": null,
+   "final_pos": [
+    0.958,
+    -0.056
+   ],
+   "final_yaw_deg": -5.77,
+   "frames": 788,
+   "decisions": 374,
+   "policy_steps": 443,
+   "flips_per_s": 0.12,
+   "sign_flips_per_s": 0.2,
+   "mean_abs_vy": 0.0315,
+   "cbf_interventions": 398,
+   "rule_overrides": 0,
+   "side_changes": 3,
+   "repeat_sends": 19,
+   "unsent_steps": 88,
+   "wall_s": 6.578
+  },
+  {
+   "course": 3,
+   "seed": 5003,
+   "motif": "slalom",
+   "n_poles": 3,
+   "poles": [
+    [
+     0.888,
+     -0.225
+    ],
+    [
+     1.481,
+     0.101
+    ],
+    [
+     2.133,
+     -0.084
+    ]
+   ],
+   "flow_scale": 1.1854,
+   "height": 0.545,
+   "start_y": 0.0026,
+   "lateral": {
+    "gain": 0.8875,
+    "wn": 5.8555,
+    "zeta": 0.4621,
+    "delay_s": 0.0627,
+    "wobble_std": 0.0178
+   },
+   "outcome": "in_goal",
+   "t_end": 19.39,
+   "min_clearance": 0.1464,
+   "contact": null,
+   "final_pos": [
+    3.051,
+    0.034
+   ],
+   "final_yaw_deg": 0.04,
+   "frames": 604,
+   "decisions": 294,
+   "policy_steps": 343,
+   "flips_per_s": 0.206,
+   "sign_flips_per_s": 0.516,
+   "mean_abs_vy": 0.0832,
+   "cbf_interventions": 173,
+   "rule_overrides": 0,
+   "side_changes": 10,
+   "repeat_sends": 19,
+   "unsent_steps": 68,
+   "wall_s": 2.776
+  },
+  {
+   "course": 4,
+   "seed": 5004,
+   "motif": "singles",
+   "n_poles": 3,
+   "poles": [
+    [
+     0.745,
+     0.03
+    ],
+    [
+     0.945,
+     -0.001
+    ],
+    [
+     2.002,
+     -0.395
+    ]
+   ],
+   "flow_scale": 1.0341,
+   "height": 0.547,
+   "start_y": -0.0178,
+   "lateral": {
+    "gain": 0.9032,
+    "wn": 6.3497,
+    "zeta": 0.4166,
+    "delay_s": 0.0454,
+    "wobble_std": 0.0169
+   },
+   "outcome": "in_goal",
+   "t_end": 16.596,
+   "min_clearance": 0.2385,
+   "contact": null,
+   "final_pos": [
+    3.051,
+    -0.014
+   ],
+   "final_yaw_deg": 0.43,
+   "frames": 515,
+   "decisions": 251,
+   "policy_steps": 294,
+   "flips_per_s": 0.181,
+   "sign_flips_per_s": 0.241,
+   "mean_abs_vy": 0.0642,
+   "cbf_interventions": 64,
+   "rule_overrides": 0,
+   "side_changes": 8,
+   "repeat_sends": 13,
+   "unsent_steps": 56,
+   "wall_s": 2.385
+  },
+  {
+   "course": 5,
+   "seed": 5005,
+   "motif": "singles",
+   "n_poles": 2,
+   "poles": [
+    [
+     1.167,
+     -0.217
+    ],
+    [
+     1.861,
+     0.155
+    ]
+   ],
+   "flow_scale": 0.8907,
+   "height": 0.558,
+   "start_y": -0.0123,
+   "lateral": {
+    "gain": 0.9501,
+    "wn": 6.423,
+    "zeta": 0.4663,
+    "delay_s": 0.0508,
+    "wobble_std": 0.0196
+   },
+   "outcome": "in_goal",
+   "t_end": 20.86,
+   "min_clearance": 0.1949,
+   "contact": null,
+   "final_pos": [
+    3.05,
+    -0.015
+   ],
+   "final_yaw_deg": 1.95,
+   "frames": 660,
+   "decisions": 313,
+   "policy_steps": 369,
+   "flips_per_s": 0.479,
+   "sign_flips_per_s": 0.815,
+   "mean_abs_vy": 0.093,
+   "cbf_interventions": 181,
+   "rule_overrides": 0,
+   "side_changes": 12,
+   "repeat_sends": 11,
+   "unsent_steps": 67,
+   "wall_s": 3.559
+  },
+  {
+   "course": 6,
+   "seed": 5006,
+   "motif": "mixed",
+   "n_poles": 4,
+   "poles": [
+    [
+     0.936,
+     0.104
+    ],
+    [
+     1.088,
+     -0.531
+    ],
+    [
+     1.829,
+     0.047
+    ],
+    [
+     2.431,
+     -0.181
+    ]
+   ],
+   "flow_scale": 1.0948,
+   "height": 0.569,
+   "start_y": 0.0108,
+   "lateral": {
+    "gain": 0.96,
+    "wn": 5.8525,
+    "zeta": 0.4405,
+    "delay_s": 0.0627,
+    "wobble_std": 0.0184
+   },
+   "outcome": "timeout",
+   "t_end": 25.025,
+   "min_clearance": 0.173,
+   "contact": null,
+   "final_pos": [
+    0.745,
+    -0.477
+   ],
+   "final_yaw_deg": 1.66,
+   "frames": 780,
+   "decisions": 367,
+   "policy_steps": 443,
+   "flips_per_s": 0.28,
+   "sign_flips_per_s": 0.799,
+   "mean_abs_vy": 0.0464,
+   "cbf_interventions": 442,
+   "rule_overrides": 0,
+   "side_changes": 23,
+   "repeat_sends": 16,
+   "unsent_steps": 92,
+   "wall_s": 6.089
+  },
+  {
+   "course": 7,
+   "seed": 5007,
+   "motif": "mixed",
+   "n_poles": 5,
+   "poles": [
+    [
+     0.726,
+     -0.275
+    ],
+    [
+     0.518,
+     0.214
+    ],
+    [
+     1.758,
+     0.415
+    ],
+    [
+     2.376,
+     -0.239
+    ],
+    [
+     2.706,
+     -0.161
+    ]
+   ],
+   "flow_scale": 0.9277,
+   "height": 0.543,
+   "start_y": 0.0691,
+   "lateral": {
+    "gain": 0.9662,
+    "wn": 6.4717,
+    "zeta": 0.4511,
+    "delay_s": 0.0964,
+    "wobble_std": 0.0214
+   },
+   "outcome": "timeout",
+   "t_end": 25.013,
+   "min_clearance": 0.3241,
+   "contact": null,
+   "final_pos": [
+    2.675,
+    -1.132
+   ],
+   "final_yaw_deg": 2.45,
+   "frames": 788,
+   "decisions": 373,
+   "policy_steps": 443,
+   "flips_per_s": 0.6,
+   "sign_flips_per_s": 0.999,
+   "mean_abs_vy": 0.0816,
+   "cbf_interventions": 373,
+   "rule_overrides": 0,
+   "side_changes": 33,
+   "repeat_sends": 14,
+   "unsent_steps": 84,
+   "wall_s": 6.789
+  },
+  {
+   "course": 8,
+   "seed": 5008,
+   "motif": "gate",
+   "n_poles": 4,
+   "poles": [
+    [
+     2.248,
+     -0.235
+    ],
+    [
+     2.35,
+     0.186
+    ],
+    [
+     2.868,
+     -0.819
+    ],
+    [
+     2.969,
+     -0.398
+    ]
+   ],
+   "flow_scale": 1.1256,
+   "height": 0.537,
+   "start_y": 0.0623,
+   "lateral": {
+    "gain": 0.897,
+    "wn": 5.8597,
+    "zeta": 0.425,
+    "delay_s": 0.0835,
+    "wobble_std": 0.018
+   },
+   "outcome": "outside_goal",
+   "t_end": 15.965,
+   "min_clearance": 0.2924,
+   "contact": null,
+   "final_pos": [
+    3.05,
+    0.264
+   ],
+   "final_yaw_deg": 5.83,
+   "frames": 508,
+   "decisions": 240,
+   "policy_steps": 283,
+   "flips_per_s": 0.188,
+   "sign_flips_per_s": 0.188,
+   "mean_abs_vy": 0.0725,
+   "cbf_interventions": 20,
+   "rule_overrides": 0,
+   "side_changes": 4,
+   "repeat_sends": 7,
+   "unsent_steps": 50,
+   "wall_s": 3.911
+  },
+  {
+   "course": 9,
+   "seed": 5009,
+   "motif": "singles",
+   "n_poles": 2,
+   "poles": [
+    [
+     1.225,
+     0.072
+    ],
+    [
+     1.974,
+     0.254
+    ]
+   ],
+   "flow_scale": 0.9365,
+   "height": 0.564,
+   "start_y": -0.0746,
+   "lateral": {
+    "gain": 0.9046,
+    "wn": 6.4247,
+    "zeta": 0.4274,
+    "delay_s": 0.0507,
+    "wobble_std": 0.0167
+   },
+   "outcome": "in_goal",
+   "t_end": 16.238,
+   "min_clearance": 0.2725,
+   "contact": null,
+   "final_pos": [
+    3.051,
+    -0.131
+   ],
+   "final_yaw_deg": -0.81,
+   "frames": 506,
+   "decisions": 246,
+   "policy_steps": 288,
+   "flips_per_s": 0.185,
+   "sign_flips_per_s": 0.185,
+   "mean_abs_vy": 0.0574,
+   "cbf_interventions": 65,
+   "rule_overrides": 0,
+   "side_changes": 6,
+   "repeat_sends": 7,
+   "unsent_steps": 49,
+   "wall_s": 2.284
+  },
+  {
+   "course": 10,
+   "seed": 5010,
+   "motif": "slalom",
+   "n_poles": 4,
+   "poles": [
+    [
+     0.637,
+     -0.303
+    ],
+    [
+     1.284,
+     0.24
+    ],
+    [
+     2.045,
+     -0.123
+    ],
+    [
+     2.692,
+     0.419
+    ]
+   ],
+   "flow_scale": 1.0483,
+   "height": 0.544,
+   "start_y": 0.0077,
+   "lateral": {
+    "gain": 0.9523,
+    "wn": 5.6714,
+    "zeta": 0.4521,
+    "delay_s": 0.0957,
+    "wobble_std": 0.022
+   },
+   "outcome": "timeout",
+   "t_end": 25.007,
+   "min_clearance": 0.1361,
+   "contact": null,
+   "final_pos": [
+    1.594,
+    -0.734
+   ],
+   "final_yaw_deg": 0.57,
+   "frames": 786,
+   "decisions": 378,
+   "policy_steps": 443,
+   "flips_per_s": 0.4,
+   "sign_flips_per_s": 1.24,
+   "mean_abs_vy": 0.0567,
+   "cbf_interventions": 413,
+   "rule_overrides": 0,
+   "side_changes": 16,
+   "repeat_sends": 13,
+   "unsent_steps": 78,
+   "wall_s": 5.412
+  },
+  {
+   "course": 11,
+   "seed": 5011,
+   "motif": "gate",
+   "n_poles": 2,
+   "poles": [
+    [
+     1.644,
+     -0.45
+    ],
+    [
+     1.776,
+     0.001
+    ]
+   ],
+   "flow_scale": 1.1189,
+   "height": 0.543,
+   "start_y": 0.0138,
+   "lateral": {
+    "gain": 0.9689,
+    "wn": 5.9415,
+    "zeta": 0.4802,
+    "delay_s": 0.0992,
+    "wobble_std": 0.0204
+   },
+   "outcome": "in_goal",
+   "t_end": 20.134,
+   "min_clearance": 0.1489,
+   "contact": null,
+   "final_pos": [
+    3.051,
+    -0.042
+   ],
+   "final_yaw_deg": -1.86,
+   "frames": 633,
+   "decisions": 299,
+   "policy_steps": 357,
+   "flips_per_s": 0.05,
+   "sign_flips_per_s": 0.149,
+   "mean_abs_vy": 0.0342,
+   "cbf_interventions": 172,
+   "rule_overrides": 0,
+   "side_changes": 16,
+   "repeat_sends": 13,
+   "unsent_steps": 71,
+   "wall_s": 4.389
+  },
+  {
+   "course": 12,
+   "seed": 5012,
+   "motif": "mixed",
+   "n_poles": 6,
+   "poles": [
+    [
+     0.912,
+     -0.235
+    ],
+    [
+     1.004,
+     0.061
+    ],
+    [
+     1.175,
+     0.319
+    ],
+    [
+     1.273,
+     0.612
+    ],
+    [
+     2.201,
+     0.302
+    ],
+    [
+     2.908,
+     0.012
+    ]
+   ],
+   "flow_scale": 1.1903,
+   "height": 0.535,
+   "start_y": -0.0176,
+   "lateral": {
+    "gain": 0.982,
+    "wn": 6.1742,
+    "zeta": 0.4275,
+    "delay_s": 0.0601,
+    "wobble_std": 0.0188
+   },
+   "outcome": "outside_goal",
+   "t_end": 19.184,
+   "min_clearance": 0.1552,
+   "contact": null,
+   "final_pos": [
+    3.05,
+    -0.284
+   ],
+   "final_yaw_deg": 3.83,
+   "frames": 586,
+   "decisions": 289,
+   "policy_steps": 340,
+   "flips_per_s": 0.261,
+   "sign_flips_per_s": 0.365,
+   "mean_abs_vy": 0.065,
+   "cbf_interventions": 161,
+   "rule_overrides": 0,
+   "side_changes": 6,
+   "repeat_sends": 16,
+   "unsent_steps": 67,
+   "wall_s": 18.034
+  },
+  {
+   "course": 13,
+   "seed": 5013,
+   "motif": "row",
+   "n_poles": 6,
+   "poles": [
+    [
+     1.424,
+     -0.812
+    ],
+    [
+     1.287,
+     -0.57
+    ],
+    [
+     1.162,
+     -0.321
+    ],
+    [
+     0.987,
+     -0.103
+    ],
+    [
+     0.809,
+     0.112
+    ],
+    [
+     0.619,
+     0.319
+    ]
+   ],
+   "flow_scale": 1.0638,
+   "height": 0.537,
+   "start_y": -0.0303,
+   "lateral": {
+    "gain": 0.9841,
+    "wn": 6.2775,
+    "zeta": 0.4198,
+    "delay_s": 0.0903,
+    "wobble_std": 0.0185
+   },
+   "outcome": "timeout",
+   "t_end": 25.016,
+   "min_clearance": 0.1163,
+   "contact": null,
+   "final_pos": [
+    0.449,
+    0.085
+   ],
+   "final_yaw_deg": 2.82,
+   "frames": 788,
+   "decisions": 370,
+   "policy_steps": 443,
+   "flips_per_s": 0.12,
+   "sign_flips_per_s": 0.48,
+   "mean_abs_vy": 0.0197,
+   "cbf_interventions": 438,
+   "rule_overrides": 0,
+   "side_changes": 1,
+   "repeat_sends": 11,
+   "unsent_steps": 84,
+   "wall_s": 52.083
+  },
+  {
+   "course": 14,
+   "seed": 5014,
+   "motif": "row",
+   "n_poles": 5,
+   "poles": [
+    [
+     2.325,
+     -0.306
+    ],
+    [
+     2.095,
+     -0.041
+    ],
+    [
+     1.881,
+     0.237
+    ],
+    [
+     1.72,
+     0.555
+    ],
+    [
+     1.46,
+     0.797
+    ]
+   ],
+   "flow_scale": 0.9867,
+   "height": 0.556,
+   "start_y": -0.0801,
+   "lateral": {
+    "gain": 0.8876,
+    "wn": 6.1344,
+    "zeta": 0.4993,
+    "delay_s": 0.0923,
+    "wobble_std": 0.0152
+   },
+   "outcome": "timeout",
+   "t_end": 25.005,
+   "min_clearance": 0.0891,
+   "contact": null,
+   "final_pos": [
+    1.872,
+    -0.179
+   ],
+   "final_yaw_deg": 0.93,
+   "frames": 782,
+   "decisions": 380,
+   "policy_steps": 443,
+   "flips_per_s": 0.12,
+   "sign_flips_per_s": 0.52,
+   "mean_abs_vy": 0.0239,
+   "cbf_interventions": 331,
+   "rule_overrides": 0,
+   "side_changes": 15,
+   "repeat_sends": 13,
+   "unsent_steps": 76,
+   "wall_s": 5.058
+  },
+  {
+   "course": 15,
+   "seed": 5015,
+   "motif": "slalom",
+   "n_poles": 3,
+   "poles": [
+    [
+     1.116,
+     -0.227
+    ],
+    [
+     1.576,
+     0.134
+    ],
+    [
+     2.151,
+     0.025
+    ]
+   ],
+   "flow_scale": 1.0842,
+   "height": 0.553,
+   "start_y": -0.033,
+   "lateral": {
+    "gain": 0.91,
+    "wn": 5.7882,
+    "zeta": 0.4075,
+    "delay_s": 0.0921,
+    "wobble_std": 0.0217
+   },
+   "outcome": "timeout",
+   "t_end": 25.0,
+   "min_clearance": 0.1534,
+   "contact": null,
+   "final_pos": [
+    2.228,
+    0.343
+   ],
+   "final_yaw_deg": 4.77,
+   "frames": 783,
+   "decisions": 373,
+   "policy_steps": 442,
+   "flips_per_s": 0.28,
+   "sign_flips_per_s": 0.52,
+   "mean_abs_vy": 0.049,
+   "cbf_interventions": 347,
+   "rule_overrides": 0,
+   "side_changes": 8,
+   "repeat_sends": 15,
+   "unsent_steps": 84,
+   "wall_s": 4.14
+  },
+  {
+   "course": 16,
+   "seed": 5016,
+   "motif": "row",
+   "n_poles": 5,
+   "poles": [
+    [
+     2.301,
+     -0.163
+    ],
+    [
+     2.213,
+     0.099
+    ],
+    [
+     2.07,
+     0.335
+    ],
+    [
+     1.971,
+     0.592
+    ],
+    [
+     1.92,
+     0.871
+    ]
+   ],
+   "flow_scale": 1.0122,
+   "height": 0.537,
+   "start_y": 0.0287,
+   "lateral": {
+    "gain": 0.9084,
+    "wn": 5.7036,
+    "zeta": 0.4994,
+    "delay_s": 0.0883,
+    "wobble_std": 0.0156
+   },
+   "outcome": "in_goal",
+   "t_end": 22.618,
+   "min_clearance": 0.1459,
+   "contact": null,
+   "final_pos": [
+    3.051,
+    0.009
+   ],
+   "final_yaw_deg": -1.61,
+   "frames": 706,
+   "decisions": 335,
+   "policy_steps": 401,
+   "flips_per_s": 0.177,
+   "sign_flips_per_s": 0.531,
+   "mean_abs_vy": 0.0656,
+   "cbf_interventions": 228,
+   "rule_overrides": 0,
+   "side_changes": 6,
+   "repeat_sends": 19,
+   "unsent_steps": 85,
+   "wall_s": 3.734
+  },
+  {
+   "course": 17,
+   "seed": 5017,
+   "motif": "singles",
+   "n_poles": 2,
+   "poles": [
+    [
+     1.865,
+     -0.139
+    ],
+    [
+     1.998,
+     -0.745
+    ]
+   ],
+   "flow_scale": 0.9899,
+   "height": 0.546,
+   "start_y": -0.0668,
+   "lateral": {
+    "gain": 0.9333,
+    "wn": 5.672,
+    "zeta": 0.4842,
+    "delay_s": 0.0675,
+    "wobble_std": 0.0162
+   },
+   "outcome": "in_goal",
+   "t_end": 15.664,
+   "min_clearance": 0.17,
+   "contact": null,
+   "final_pos": [
+    3.051,
+    -0.006
+   ],
+   "final_yaw_deg": 13.43,
+   "frames": 493,
+   "decisions": 233,
+   "policy_steps": 277,
+   "flips_per_s": 0.064,
+   "sign_flips_per_s": 0.064,
+   "mean_abs_vy": 0.0573,
+   "cbf_interventions": 45,
+   "rule_overrides": 0,
+   "side_changes": 6,
+   "repeat_sends": 11,
+   "unsent_steps": 55,
+   "wall_s": 1.709
+  },
+  {
+   "course": 18,
+   "seed": 5018,
+   "motif": "slalom",
+   "n_poles": 3,
+   "poles": [
+    [
+     0.844,
+     -0.144
+    ],
+    [
+     1.604,
+     -0.059
+    ],
+    [
+     2.328,
+     -0.302
+    ]
+   ],
+   "flow_scale": 0.9671,
+   "height": 0.538,
+   "start_y": -0.0435,
+   "lateral": {
+    "gain": 0.9243,
+    "wn": 6.1331,
+    "zeta": 0.4615,
+    "delay_s": 0.0601,
+    "wobble_std": 0.0158
+   },
+   "outcome": "in_goal",
+   "t_end": 17.534,
+   "min_clearance": 0.2313,
+   "contact": null,
+   "final_pos": [
+    3.051,
+    -0.053
+   ],
+   "final_yaw_deg": 0.06,
+   "frames": 550,
+   "decisions": 259,
+   "policy_steps": 310,
+   "flips_per_s": 0.285,
+   "sign_flips_per_s": 0.741,
+   "mean_abs_vy": 0.061,
+   "cbf_interventions": 138,
+   "rule_overrides": 0,
+   "side_changes": 6,
+   "repeat_sends": 6,
+   "unsent_steps": 57,
+   "wall_s": 1.708
+  },
+  {
+   "course": 19,
+   "seed": 5019,
+   "motif": "mixed",
+   "n_poles": 7,
+   "poles": [
+    [
+     1.02,
+     -0.396
+    ],
+    [
+     0.959,
+     -0.153
+    ],
+    [
+     0.796,
+     0.036
+    ],
+    [
+     0.676,
+     0.247
+    ],
+    [
+     1.632,
+     0.063
+    ],
+    [
+     2.297,
+     0.038
+    ],
+    [
+     2.941,
+     0.206
+    ]
+   ],
+   "flow_scale": 1.0046,
+   "height": 0.551,
+   "start_y": 0.0026,
+   "lateral": {
+    "gain": 0.8879,
+    "wn": 5.6108,
+    "zeta": 0.4845,
+    "delay_s": 0.0927,
+    "wobble_std": 0.0151
+   },
+   "outcome": "timeout",
+   "t_end": 25.024,
+   "min_clearance": 0.2355,
+   "contact": null,
+   "final_pos": [
+    2.761,
+    0.575
+   ],
+   "final_yaw_deg": -4.94,
+   "frames": 780,
+   "decisions": 373,
+   "policy_steps": 443,
+   "flips_per_s": 0.24,
+   "sign_flips_per_s": 0.839,
+   "mean_abs_vy": 0.0481,
+   "cbf_interventions": 286,
+   "rule_overrides": 0,
+   "side_changes": 8,
+   "repeat_sends": 17,
+   "unsent_steps": 87,
+   "wall_s": 3.582
+  }
+ ]
+}

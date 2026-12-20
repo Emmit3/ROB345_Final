@@ -1,0 +1,198 @@
+{
+ "name": "rule-trace-5041",
+ "created": "2026-12-20 02:56:46",
+ "command": "-",
+ "config": {
+  "policy": "rule",
+  "checkpoint": null,
+  "rules": "plain",
+  "cbf": 0.1,
+  "tracker": "kf",
+  "samples": 1,
+  "seed": 5041,
+  "courses": 1,
+  "noise": {
+   "edge_px": [
+    0.0,
+    0.0
+   ],
+   "glare_p": 0.6,
+   "glare_frac": [
+    0.0,
+    0.5
+   ],
+   "miss_p": 0.2,
+   "false_p": 0.08,
+   "gap_p": 0.05,
+   "base_raise_px": [
+    -2.0,
+    6.0
+   ],
+   "false_w_px": [
+    8.0,
+    24.0
+   ]
+  },
+  "noise_source": "D:\\My Projects\\ROB345_Final\\FinalProject\\sim_training\\scene\\noise_v2.json",
+  "clean": false,
+  "profile": "autonomous",
+  "camera_period": 0.032,
+  "pose_rate": 20.0,
+  "flow_scale": [
+   0.85,
+   1.2
+  ],
+  "seconds": 25.0,
+  "device": "cpu",
+  "workers": 1,
+  "trajectories": false,
+  "heading": true,
+  "versions": {
+   "sim_training/env.py": "66bc017bca32",
+   "sim_training/motion/model.py": "6c89e3532e27",
+   "sim_training/motion/params.json": "cc3315444597",
+   "sim_training/motion/timing.py": "ac96ccece1fa",
+   "sim_training/motion/timing.npz": "c561c90671f5",
+   "sim_training/scene/layouts.py": "ac55d0d41492",
+   "sim_training/scene/pole_camera.py": "9b7656061807",
+   "sim_training/scene/fisheye.py": "86faff6608df",
+   "sim_training/scene/mask_noise.py": "00ae3b79cd8f",
+   "sim_training/scene/scene.json": "7e33f04510ab",
+   "sim_training/expert/planner.py": "106c3563d4d0",
+   "sim_training/eval/closed_loop.py": "a4ab47581a9f",
+   "pole_flow.py": "6a66605e54e5",
+   "rule_policy.py": "252ad59b75a0",
+   "safety_filter.py": "283a159d1625",
+   "pole_features.py": "743b44e7a85d",
+   "sim_training/scene/noise_v2.json": "20e161435cb9"
+  }
+ },
+ "summary": {
+  "courses": 1,
+  "counts": {
+   "in_goal": 0,
+   "outside_goal": 0,
+   "collision": 0,
+   "left_turf": 0,
+   "timeout": 1,
+   "error": 0
+  },
+  "rates": {
+   "in_goal": 0.0,
+   "outside_goal": 0.0,
+   "collision": 0.0,
+   "left_turf": 0.0,
+   "timeout": 1.0
+  },
+  "in_goal_rate": 0.0,
+  "median_min_clearance_m": 1.0005,
+  "p10_min_clearance_m": 1.0005,
+  "courses_with_poles": 1,
+  "median_time_to_goal_s": null,
+  "median_time_to_line_s": null,
+  "median_flips_per_s": 0.12,
+  "mean_flips_per_s": 0.12,
+  "median_sign_flips_per_s": 0.479,
+  "wall_s": 3.9,
+  "median_wall_s_per_course": 3.191,
+  "worker_s_per_course": 3.858,
+  "cbf_intervention_rate": 0.8578,
+  "rule_override_rate": 0.0,
+  "repeat_send_fraction": 0.0244,
+  "unsent_step_fraction": 0.1874
+ },
+ "timing": {
+  "decisions_per_s": 14.74,
+  "policy_steps_per_s": 17.7,
+  "camera_frames_per_s": 31.56,
+  "decision_gap": {
+   "n": 368,
+   "median_ms": 64.3,
+   "p10_ms": 50.5,
+   "p90_ms": 86.8,
+   "mean_ms": 67.9
+  },
+  "capture_to_dispatch": {
+   "n": 369,
+   "median_ms": 35.1,
+   "p10_ms": 29.9,
+   "p90_ms": 46.4,
+   "mean_ms": 36.7
+  },
+  "policy_step_gap": {
+   "n": 442,
+   "median_ms": 58.2,
+   "p10_ms": 32.0,
+   "p90_ms": 74.9,
+   "mean_ms": 56.5
+  },
+  "image_to_command": {
+   "n": 369,
+   "median_ms": 43.6,
+   "p10_ms": 31.9,
+   "p90_ms": 72.4,
+   "mean_ms": 49.7
+  },
+  "profile_reference": {
+   "decision_gap": {
+    "n": 5500,
+    "median_ms": 64.3,
+    "p10_ms": 50.5,
+    "p90_ms": 87.2,
+    "mean_ms": 67.3
+   },
+   "capture_to_dispatch": {
+    "n": 5522,
+    "median_ms": 36.8,
+    "p10_ms": 30.7,
+    "p90_ms": 52.7,
+    "mean_ms": 39.4
+   }
+  }
+ },
+ "courses": [
+  {
+   "course": 0,
+   "seed": 5041,
+   "motif": "singles",
+   "n_poles": 1,
+   "poles": [
+    [
+     2.215,
+     0.462
+    ]
+   ],
+   "flow_scale": 0.8765,
+   "height": 0.555,
+   "start_y": 0.0267,
+   "lateral": {
+    "gain": 0.9743,
+    "wn": 5.5052,
+    "zeta": 0.4229,
+    "delay_s": 0.064,
+    "wobble_std": 0.0206
+   },
+   "outcome": "timeout",
+   "t_end": 25.029,
+   "min_clearance": 1.0005,
+   "contact": null,
+   "final_pos": [
+    1.089,
+    0.102
+   ],
+   "final_yaw_deg": 4.65,
+   "frames": 790,
+   "decisions": 369,
+   "policy_steps": 443,
+   "flips_per_s": 0.12,
+   "sign_flips_per_s": 0.479,
+   "mean_abs_vy": 0.0184,
+   "cbf_interventions": 380,
+   "rule_overrides": 0,
+   "side_changes": 6,
+   "repeat_sends": 9,
+   "unsent_steps": 83,
+   "wall_s": 3.191
+  }
+ ]
+}

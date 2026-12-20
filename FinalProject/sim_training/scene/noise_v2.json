@@ -1,0 +1,58 @@
+{
+ "masker": "v2",
+ "masker_params": {
+  "s_drop": 20,
+  "v_drop": 40,
+  "hue_widen": 6,
+  "grow_iters": 0
+ },
+ "target": {
+  "strip_agree": 0.9135661764705882,
+  "recall": 0.7484735413839891,
+  "precision": 0.8356371899261503,
+  "coverage_ratio": 0.9397689700126648,
+  "coverage_ratio_iqr": 0.6440776586532593,
+  "base_err": -0.010810792446136475,
+  "base_abs_err": 0.021621644496917725
+ },
+ "params": {
+  "edge_px": [
+   0.0,
+   0.0
+  ],
+  "glare_p": 0.6,
+  "glare_frac": [
+   0.0,
+   0.5
+  ],
+  "miss_p": 0.2,
+  "false_p": 0.08,
+  "gap_p": 0.05,
+  "base_raise_px": [
+   -2.0,
+   6.0
+  ],
+  "false_w_px": [
+   8.0,
+   24.0
+  ]
+ },
+ "stats": {
+  "strip_agree": 0.9456617647058824,
+  "recall": 0.757123473541384,
+  "precision": 0.98980044345898,
+  "coverage_ratio": 0.9248552322387695,
+  "coverage_ratio_iqr": 0.329132080078125,
+  "base_err": 0.0,
+  "base_abs_err": 0.00540536642074585
+ },
+ "fitted": [
+  "strip_agree",
+  "recall",
+  "coverage_ratio",
+  "coverage_ratio_iqr",
+  "base_err",
+  "base_abs_err"
+ ],
+ "note": "precision not fitted: the map lacks real poles beyond 2.2 m"
+}

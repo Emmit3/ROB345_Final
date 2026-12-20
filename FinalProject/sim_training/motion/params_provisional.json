@@ -1,0 +1,10 @@
+{
+  "source": "PROVISIONAL: pooled second-order fits from the 2026-12-19 trace analysis (demos 69+, reports/sim_vs_real_motion.png). motion/fit.py will replace the ranges with the 10th-90th percentile of per-flight fits.",
+  "forward": {"gain": 1.0, "wn": 6.0, "zeta": 0.5, "delay_s": 0.06, "wobble_std": 0.014,
+              "range": {"gain": [0.95, 1.04], "wn": [5.0, 7.5], "zeta": [0.4, 0.65], "delay_s": [0.04, 0.09], "wobble_std": [0.008, 0.02]}},
+  "lateral": {"gain": 0.96, "wn": 6.0, "zeta": 0.5, "delay_s": 0.07, "wobble_std": 0.019,
+              "range": {"gain": [0.9, 1.02], "wn": [5.0, 7.5], "zeta": [0.4, 0.65], "delay_s": [0.05, 0.1], "wobble_std": [0.012, 0.026]}},
+  "wobble_tau_s": 0.3,
+  "tilt": {"nose_down_deg_per_mps2": 4.128, "left_down_deg_per_mps2": 4.321},
+  "height_m": [0.53, 0.57]
+}

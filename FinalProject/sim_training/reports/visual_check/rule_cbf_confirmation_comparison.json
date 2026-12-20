@@ -1,0 +1,65 @@
+{
+  "cbf_clearance_m": 0.1,
+  "seeds": [
+    5000,
+    5001,
+    5002,
+    5003,
+    5004,
+    5005,
+    5006,
+    5007,
+    5008,
+    5009,
+    5010,
+    5011,
+    5012,
+    5013,
+    5014,
+    5015,
+    5016,
+    5017,
+    5018,
+    5019
+  ],
+  "confirm_two": {
+    "outcomes": {
+      "in_goal": 12,
+      "timeout": 4,
+      "outside_goal": 3,
+      "collision": 1
+    },
+    "min_clearance_m": -0.0003,
+    "p10_clearance_m": 0.0754,
+    "median_clearance_m": 0.1644
+  },
+  "confirm_three": {
+    "outcomes": {
+      "in_goal": 12,
+      "timeout": 4,
+      "outside_goal": 3,
+      "collision": 1
+    },
+    "min_clearance_m": -0.0,
+    "p10_clearance_m": 0.0788,
+    "median_clearance_m": 0.1715
+  },
+  "modified_outcomes": [
+    {
+      "seed": 5001,
+      "two": "timeout",
+      "three": "in_goal"
+    },
+    {
+      "seed": 5014,
+      "two": "in_goal",
+      "three": "timeout"
+    }
+  ],
+  "additional_stall_case": {
+    "seed": 5041,
+    "two": "timeout",
+    "three": "timeout",
+    "clearance_m": 0.9835
+  }
+}

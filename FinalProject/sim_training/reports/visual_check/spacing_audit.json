@@ -1,0 +1,32 @@
+{
+  "trial_100": {
+    "frames": 325,
+    "poles": 6,
+    "flow_deck_scale_fit": 0.9109027263434273,
+    "nearest_fitted_centres_m": 0.1866342700409595,
+    "median_bearing_fit_rms_deg": 1.3086170977242728,
+    "pixel_iou_on_same_fitted_map": {
+      "0.05": 0.4588753817425258,
+      "0.11": 0.4653947165147536
+    }
+  },
+  "sim_v2": {
+    "multi_pole_layouts": 1776,
+    "closest_pair_m_p0_p10_p50": [
+      0.15109881571329428,
+      0.25577589811274903,
+      0.467610714686997
+    ],
+    "layouts_with_pair_below_contact_gap": 486,
+    "layouts_with_pair_below_nominal_10cm_gap": 1087,
+    "unobstructed_grid_paths_in_sample_of_100_by_margin": {
+      "0.02": 100,
+      "0.1": 100,
+      "0.15": 100
+    }
+  },
+  "straight_midpoint_gap_m": {
+    "contact": 0.346,
+    "nominal_guard_clearance_10cm_each_side": 0.546
+  }
+}

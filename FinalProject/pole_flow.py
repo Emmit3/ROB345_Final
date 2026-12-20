@@ -435,6 +435,7 @@ class LivePoleFlow:
         self.origin = None
         self.command, self.next_t = None, 0.0
         self.trace = []
+        self.latest = None     # the most recent step's record, on the ground too (read by the live window)
 
     def observe_xy(self, x, y):
         self.raw = (float(x), float(y))
@@ -454,20 +455,71 @@ class LivePoleFlow:
             now = time.perf_counter()
             if self.command is None or now >= self.next_t:
                 self.command = self.policy.plan_frame(frame_bgr)
-                if self.origin is not None:      # per-step record for the flight log (CBF ref/out, pole map, side)
-                    rec = {"t": now, "pos": [round(v - o, 3) for v, o in zip(self.raw, self.origin)],
-                           "cmd": [round(float(v), 3) for v in np.asarray(self.command)[0, :2]]}
-                    last = getattr(self.policy, "last", None)
-                    if isinstance(last, dict):
-                        rec["cbf"] = {k: (v if not isinstance(v, float) or np.isfinite(v) else None)
-                                      for k, v in last.items()}
-                    inner = getattr(self.policy, "policy", self.policy)
-                    if hasattr(inner, "side"):
-                        rec["side"] = int(inner.side) if inner.side is not None else 0
-                    self.trace.append(rec)
+                self.latest = self._record(now)
+                if self.origin is not None:      # the flight log keeps the navigation steps
+                    self.trace.append(self.latest)
                 self.next_t = now + self.period if self.command is None or now - self.next_t > self.period \
                     else self.next_t + self.period
             return self.command
+
+    def _record(self, now):
+        """One policy step: command, CBF request/output and pole map, the rule's side and mode."""
+        navigating = self.origin is not None
+        rec = {"t": now, "phase": "navigating" if navigating else "ground",
+               "pos": [round(v - o, 3) for v, o in zip(self.raw, self.origin)] if navigating else None,
+               "cmd": [round(float(v), 3) for v in np.asarray(self.command)[0, :2]]}
+        if hasattr(self.policy, "cbf"):          # SafePolicy
+            rec["cbf"] = {k: (v if not isinstance(v, float) or np.isfinite(v) else None)
+                          for k, v in (self.policy.last or {}).items()}
+        inner = getattr(self.policy, "policy", self.policy)
+        if hasattr(inner, "side"):
+            rec["side"] = int(inner.side) if inner.side is not None else 0
+        mode = (getattr(inner, "last", None) or {}).get("mode")      # RulePolicy: dodge, commit, return, ...
+        if mode:
+            rec["mode"] = mode
+        return rec
+
+
+RULES = ("plain", "guard", "commit")   # how the rule combines with a model (--rules)
+
+
+def is_pole_flow_checkpoint(path):
+    """pole_flow.py checkpoints hold only `config` and `model`; flow-matching ones also carry `stats` etc."""
+    saved = torch.load(path, map_location="cpu", weights_only=False)
+    return isinstance(saved, dict) and {"config", "model"} <= saved.keys() and "stats" not in saved
+
+
+def pole_policy_problem(model, rules, cbf):
+    """Why these --model / --rules / --cbf values cannot fly, or None if they can."""
+    if model == "rule":
+        if rules != "plain":
+            return "--rules sets how the rule combines with a model checkpoint; it does not apply to --model rule"
+    elif not Path(model).is_file():
+        return f"--model {model}: no such checkpoint (use a pole-flow model.pt, or --model rule)"
+    elif not is_pole_flow_checkpoint(model):
+        return (f"--model {model} is not a pole-flow checkpoint; "
+                "fly older flow-matching checkpoints with player.py sim or replay")
+    if cbf is not None and not (math.isfinite(cbf) and cbf >= 0):
+        return "--cbf takes the guard-to-pole clearance in metres (0 or more)"
+    return None
+
+
+def build_pole_policy(model, rules="plain", cbf=None, color="blue", tracker="kf", device=None, samples=1):
+    """The policy stack for --model / --rules / --cbf (check them with pole_policy_problem first).
+
+    model "rule": the rule flies alone; otherwise a pole-flow checkpoint, combined with the rule per `rules`.
+    cbf: guard-to-pole clearance in metres for the CBF safety filter, or None for no filter.
+    Returns (policy to fly, inner rule or model policy)."""
+    if model == "rule":
+        inner = RulePolicy(color=color)
+        inner.overrides = inner.frames = 0
+    else:
+        inner = PoleFlowPolicy(model, color=color, guard=rules == "guard", commit=rules == "commit",
+                               device=device, samples=samples)
+    if cbf is None:
+        return inner, inner
+    from safety_filter import SafePolicy
+    return SafePolicy(inner, color=color, clearance=cbf, tracker=tracker), inner
 
 
 SIM_POLE_RADIUS = 0.06     # simulation.py pole geometry (size=".06 .75")
@@ -475,23 +527,30 @@ SIM_POLE_RADIUS = 0.06     # simulation.py pole geometry (size=".06 .75")
 
 def sim(args):
     from simulation import run_simulation
-    args.checkpoint = Path(args.checkpoint)
-    policy = PoleFlowPolicy(args.checkpoint, color=args.color, guard=args.guard, samples=args.samples,
-                            commit=args.commit)
-    inner = policy
-    if args.rule_only:
-        from rule_policy import RulePolicy
-        policy = inner = RulePolicy(color=args.color)
-        inner.overrides = inner.frames = 0
     import safety_filter
-    safety_filter.POLE_RADIUS = SIM_POLE_RADIUS          # the sim's cylinders, not the real poles
-    if args.cbf:
-        policy = safety_filter.SafePolicy(inner, color=args.color, clearance=args.clearance, tracker=args.tracker)
+    safety_filter.POLE_RADIUS = SIM_POLE_RADIUS          # the sim's cylinders, not the real poles (read by the CBF)
+    policy, inner = build_pole_policy(args.model, args.rules, args.cbf, args.color, args.tracker,
+                                      samples=args.samples)
+    args.checkpoint = Path(args.model)                   # run_simulation names videos and results after it
     report = run_simulation(args, policy)
-    if args.cbf:
+    if args.cbf is not None:
         print(f"CBF changed {policy.interventions} of {policy.frames} commands")
-    print(f"guard/commit overrides: {inner.overrides} of {inner.frames} frames" if args.guard or args.commit else "")
+    if args.rules != "plain":
+        print(f"{args.rules} overrides: {inner.overrides} of {inner.frames} frames")
     return report
+
+
+def add_policy_flags(parser):
+    """--model / --rules / --cbf, shared by `pole_flow.py sim` and `player.py live`."""
+    parser.add_argument("--model", required=True,
+                        help="pole-flow checkpoint (model.pt), or `rule` to fly the rule policy alone")
+    parser.add_argument("--rules", choices=RULES, default="plain",
+                        help="how the rule combines with the model: plain = rule picks the side, model flies it; "
+                             "guard = rule also overrides timid dodges; commit = never slide against the rule's "
+                             "side (default plain; not with --model rule)")
+    parser.add_argument("--cbf", type=float, metavar="CLEARANCE_M",
+                        help="CBF safety filter with this guard-to-pole clearance in metres (omit for no filter)")
+    parser.add_argument("--tracker", choices=("kf", "simple"), default="kf", help="pole memory for --cbf")
 
 
 def main(argv=None):
@@ -510,15 +569,9 @@ def main(argv=None):
     ev.add_argument("--checkpoint", required=True)
     ev.add_argument("--data", default=str(ROOT / "il_dataset"))
     sm = sub.add_parser("sim")
-    sm.add_argument("--checkpoint", required=True)
-    sm.add_argument("--guard", action="store_true")
+    add_policy_flags(sm)
     sm.add_argument("--samples", type=int, default=1, help="plans per decision; >1 flies the one most committed to the side")
     sm.add_argument("--color", default="blue")
-    sm.add_argument("--commit", action="store_true", help="never slide against the latched side")
-    sm.add_argument("--rule-only", action="store_true", help="fly rule_policy.RulePolicy instead")
-    sm.add_argument("--cbf", action="store_true", help="CBF safety filter with pole memory")
-    sm.add_argument("--clearance", type=float, default=0.10, help="CBF guard-to-pole clearance (m)")
-    sm.add_argument("--tracker", choices=("kf", "simple"), default="kf", help="pole memory for --cbf")
     sm.add_argument("--layout", nargs="+", choices=LAYOUTS, default=list(LAYOUTS))
     sm.add_argument("--episodes", type=int, default=3)
     sm.add_argument("--seed", type=int, default=0)
@@ -531,6 +584,8 @@ def main(argv=None):
     sm.add_argument("--video-dir", type=Path)
     sm.add_argument("--results", type=Path)
     args = p.parse_args(argv)
+    if args.mode == "sim" and (problem := pole_policy_problem(args.model, args.rules, args.cbf)):
+        p.error(problem)
     {"train": train, "eval": evaluate, "sim": sim}[args.mode](args)
 
 

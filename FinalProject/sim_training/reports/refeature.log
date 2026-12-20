@@ -1,0 +1,238 @@
+trial_03 blue crop 110->110
+trial_02 blue crop 110->110
+trial_04 blue crop 110->110
+trial_01 blue crop 110->110
+trial_05 blue crop 110->110
+trial_06 blue crop 110->110
+trial_08 blue crop 110->110
+trial_07 blue crop 110->110
+trial_09 blue crop 110->110
+trial_100 red crop 110->110
+trial_10 blue crop 110->110
+trial_101 red crop 110->110
+trial_103 red crop 110->110
+trial_102 red crop 110->110
+trial_104 red crop 110->110
+trial_11 blue crop 110->110
+trial_13 blue crop 110->110
+trial_12 blue crop 110->110
+trial_14 blue crop 110->110
+trial_15 blue crop 110->110
+trial_16 blue crop 110->110
+trial_17 blue crop 110->110
+trial_18 blue crop 110->110
+trial_19 blue crop 110->110
+trial_21 blue crop 110->110
+trial_20 blue crop 110->110
+trial_22 blue crop 110->110
+trial_255_shared kept
+trial_256_shared kept
+trial_257_shared kept
+trial_258_shared kept
+trial_259_shared kept
+trial_23 blue crop 110->110
+trial_260_shared kept
+trial_261_shared kept
+trial_262_shared kept
+trial_263_shared kept
+trial_264_shared kept
+trial_265_shared kept
+trial_266_shared kept
+trial_267_shared kept
+trial_268_shared kept
+trial_24 blue crop 110->110
+trial_25 blue crop 110->110
+trial_26 blue crop 110->110
+trial_28 blue crop 110->110
+trial_27 blue crop 110->110
+trial_29 blue crop 110->110
+trial_30 blue crop 110->110
+trial_33 blue crop 110->110
+trial_32 blue crop 110->110
+trial_31 blue crop 110->110
+trial_34 blue crop 110->110
+trial_35 blue crop 110->110
+trial_37 blue crop 110->110
+trial_36 blue crop 110->110
+trial_38 blue crop 110->110
+trial_40 blue crop 80->110
+trial_39 blue crop 80->110
+trial_41 blue crop 80->110
+trial_42 blue crop 80->110
+trial_43 blue crop 80->110
+trial_44 blue crop 80->110
+trial_45 blue crop 80->110
+trial_46 blue crop 80->110
+trial_47 blue crop 80->110
+trial_49 blue crop 80->110
+trial_48 blue crop 80->110
+trial_50 blue crop 80->110
+trial_52 blue crop 80->110
+trial_51 blue crop 80->110
+trial_53 blue crop 80->110
+trial_54 blue crop 80->110
+trial_55 blue crop 80->110
+trial_56 blue crop 80->110
+trial_57 blue crop 80->110
+trial_58 blue crop 80->110
+trial_59 blue crop 80->110
+trial_60 blue crop 80->110
+trial_61 blue crop 80->110
+trial_62 blue crop 80->110
+trial_63 blue crop 80->110
+trial_66 blue crop 80->110
+trial_64 blue crop 80->110
+trial_65 blue crop 80->110
+trial_67 blue crop 80->110
+trial_70 red crop 110->110
+trial_69 red crop 110->110
+trial_68 blue crop 80->110
+trial_71 red crop 110->110
+trial_74 red crop 110->110
+trial_72 red crop 110->110
+trial_73 red crop 110->110
+trial_75 red crop 110->110
+trial_77 red crop 110->110
+trial_76 red crop 110->110
+trial_78 red crop 110->110
+trial_79 red crop 110->110
+trial_80 red crop 110->110
+trial_81 red crop 110->110
+trial_83 red crop 110->110
+trial_82 red crop 110->110
+trial_84 red crop 110->110
+trial_85 red crop 110->110
+trial_87 red crop 110->110
+trial_86 red crop 110->110
+trial_89 red crop 110->110
+trial_88 red crop 110->110
+trial_90 red crop 110->110
+trial_93 red crop 110->110
+trial_91 red crop 110->110
+trial_92 red crop 110->110
+trial_94 red crop 110->110
+trial_95 red crop 110->110
+trial_96 red crop 110->110
+trial_97 red crop 110->110
+trial_98 red crop 110->110
+trial_99 red crop 110->110
+wrote 118 trials to D:\My Projects\ROB345_Final\FinalProject\sim_training\data\real_v2
+trial_03 blue crop 110->110
+trial_02 blue crop 110->110
+trial_04 blue crop 110->110
+trial_01 blue crop 110->110
+trial_05 blue crop 110->110
+trial_06 blue crop 110->110
+trial_07 blue crop 110->110
+trial_08 blue crop 110->110
+trial_09 blue crop 110->110
+trial_10 blue crop 110->110
+trial_100 red crop 110->110
+trial_101 red crop 110->110
+trial_103 red crop 110->110
+trial_102 red crop 110->110
+trial_104 red crop 110->110
+trial_11 blue crop 110->110
+trial_13 blue crop 110->110
+trial_12 blue crop 110->110
+trial_14 blue crop 110->110
+trial_15 blue crop 110->110
+trial_16 blue crop 110->110
+trial_17 blue crop 110->110
+trial_18 blue crop 110->110
+trial_19 blue crop 110->110
+trial_21 blue crop 110->110
+trial_20 blue crop 110->110
+trial_22 blue crop 110->110
+trial_255_shared kept
+trial_256_shared kept
+trial_257_shared kept
+trial_258_shared kept
+trial_259_shared kept
+trial_24 blue crop 110->110
+trial_260_shared kept
+trial_261_shared kept
+trial_262_shared kept
+trial_263_shared kept
+trial_264_shared kept
+trial_265_shared kept
+trial_266_shared kept
+trial_267_shared kept
+trial_268_shared kept
+trial_23 blue crop 110->110
+trial_25 blue crop 110->110
+trial_26 blue crop 110->110
+trial_28 blue crop 110->110
+trial_29 blue crop 110->110
+trial_27 blue crop 110->110
+trial_30 blue crop 110->110
+trial_32 blue crop 110->110
+trial_33 blue crop 110->110
+trial_31 blue crop 110->110
+trial_34 blue crop 110->110
+trial_35 blue crop 110->110
+trial_37 blue crop 110->110
+trial_36 blue crop 110->110
+trial_38 blue crop 110->110
+trial_41 blue crop 80->110
+trial_39 blue crop 80->110
+trial_40 blue crop 80->110
+trial_42 blue crop 80->110
+trial_44 blue crop 80->110
+trial_43 blue crop 80->110
+trial_45 blue crop 80->110
+trial_46 blue crop 80->110
+trial_49 blue crop 80->110
+trial_47 blue crop 80->110
+trial_48 blue crop 80->110
+trial_50 blue crop 80->110
+trial_52 blue crop 80->110
+trial_51 blue crop 80->110
+trial_53 blue crop 80->110
+trial_54 blue crop 80->110
+trial_55 blue crop 80->110
+trial_56 blue crop 80->110
+trial_57 blue crop 80->110
+trial_59 blue crop 80->110
+trial_58 blue crop 80->110
+trial_60 blue crop 80->110
+trial_61 blue crop 80->110
+trial_63 blue crop 80->110
+trial_62 blue crop 80->110
+trial_65 blue crop 80->110
+trial_64 blue crop 80->110
+trial_66 blue crop 80->110
+trial_67 blue crop 80->110
+trial_69 red crop 110->110
+trial_68 blue crop 80->110
+trial_70 red crop 110->110
+trial_71 red crop 110->110
+trial_73 red crop 110->110
+trial_72 red crop 110->110
+trial_75 red crop 110->110
+trial_74 red crop 110->110
+trial_76 red crop 110->110
+trial_77 red crop 110->110
+trial_78 red crop 110->110
+trial_79 red crop 110->110
+trial_80 red crop 110->110
+trial_81 red crop 110->110
+trial_83 red crop 110->110
+trial_82 red crop 110->110
+trial_84 red crop 110->110
+trial_85 red crop 110->110
+trial_87 red crop 110->110
+trial_86 red crop 110->110
+trial_88 red crop 110->110
+trial_89 red crop 110->110
+trial_90 red crop 110->110
+trial_91 red crop 110->110
+trial_92 red crop 110->110
+trial_93 red crop 110->110
+trial_94 red crop 110->110
+trial_95 red crop 110->110
+trial_97 red crop 110->110
+trial_96 red crop 110->110
+trial_98 red crop 110->110
+trial_99 red crop 110->110
+wrote 118 trials to D:\My Projects\ROB345_Final\FinalProject\sim_training\data\real_v1c

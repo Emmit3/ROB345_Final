@@ -366,11 +366,12 @@ class PolicyTests(unittest.TestCase):
 
     def test_player_modes_default_to_distance_landing(self):
         with patch("player.FlowMatchingPolicy.from_checkpoint") as load, patch("player.replay") as offline, \
-                patch("simulation.run_simulation") as simulated, patch("player.live") as flight:
+                patch("simulation.run_simulation") as simulated, patch("player.live") as flight, \
+                patch("player.exit_when_done"):
             load.return_value.model.horizon = 1
-            for mode, handler, extra in (("replay", offline, []), ("sim", simulated, []),
-                                         ("live", flight, ["--group", "1"])):
-                args = [mode, "--checkpoint", "example.pt", *extra]
+            for mode, handler, args in (("replay", offline, ["replay", "--checkpoint", "example.pt"]),
+                                        ("sim", simulated, ["sim", "--checkpoint", "example.pt"]),
+                                        ("live", flight, ["live", "--model", "rule", "--group", "1"])):
                 main(args)
                 self.assertEqual(handler.call_args.args[0].land_after_m, DEFAULT_LANDING_DISTANCE_M)
                 if mode in ("live", "sim"):

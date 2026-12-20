@@ -1,0 +1,55 @@
+[skip] generate_sim_v2
+[skip] train_real-only-v2-s0
+[run ] train_sim-pretrain-v2-s0: sim_training.train pretrain --real sim_training/data/real_v2 --out sim-pretrain-v2-s0 --sim sim_v2 --seed 0
+[run ] train_sim-then-real-v2-s0: sim_training.train finetune --real sim_training/data/real_v2 --out sim-then-real-v2-s0 --init sim-pretrain-v2-s0 --seed 0
+[run ] train_cotrain-v2-s0: sim_training.train cotrain --real sim_training/data/real_v2 --out cotrain-v2-s0 --sim sim_v2 --real-frac 0.3 --seed 0
+[run ] train_sim-then-real-gentle-v2-s0: sim_training.train finetune --real sim_training/data/real_v2 --out sim-then-real-gentle-v2-s0 --init sim-pretrain-v2-s0 --lr 3e-5 --epochs 5 --seed 0
+[run ] train_real-only-v2-s1: sim_training.train realonly --real sim_training/data/real_v2 --out real-only-v2-s1 --seed 1
+[run ] train_sim-pretrain-v2-s1: sim_training.train pretrain --real sim_training/data/real_v2 --out sim-pretrain-v2-s1 --sim sim_v2 --seed 1
+[run ] train_sim-then-real-v2-s1: sim_training.train finetune --real sim_training/data/real_v2 --out sim-then-real-v2-s1 --init sim-pretrain-v2-s1 --seed 1
+[run ] train_cotrain-v2-s1: sim_training.train cotrain --real sim_training/data/real_v2 --out cotrain-v2-s1 --sim sim_v2 --real-frac 0.3 --seed 1
+[run ] train_sim-then-real-gentle-v2-s1: sim_training.train finetune --real sim_training/data/real_v2 --out sim-then-real-gentle-v2-s1 --init sim-pretrain-v2-s1 --lr 3e-5 --epochs 5 --seed 1
+[run ] train_real-only-v2-s2: sim_training.train realonly --real sim_training/data/real_v2 --out real-only-v2-s2 --seed 2
+[run ] train_sim-pretrain-v2-s2: sim_training.train pretrain --real sim_training/data/real_v2 --out sim-pretrain-v2-s2 --sim sim_v2 --seed 2
+[run ] train_sim-then-real-v2-s2: sim_training.train finetune --real sim_training/data/real_v2 --out sim-then-real-v2-s2 --init sim-pretrain-v2-s2 --seed 2
+[run ] train_cotrain-v2-s2: sim_training.train cotrain --real sim_training/data/real_v2 --out cotrain-v2-s2 --sim sim_v2 --real-frac 0.3 --seed 2
+[run ] train_sim-then-real-gentle-v2-s2: sim_training.train finetune --real sim_training/data/real_v2 --out sim-then-real-gentle-v2-s2 --init sim-pretrain-v2-s2 --lr 3e-5 --epochs 5 --seed 2
+[skip] train_sim-then-real-v1-s0
+[run ] closed_loop_expert: sim_training.eval.closed_loop --policy expert --courses 100 --seed 5000 --workers 6 --name expert --out D:\My Projects\ROB345_Final\FinalProject\sim_training\reports\closed_loop_expert.json
+[run ] closed_loop_rule-cbf: sim_training.eval.closed_loop --policy rule --cbf 0.10 --courses 100 --seed 5000 --workers 6 --name rule-cbf --out D:\My Projects\ROB345_Final\FinalProject\sim_training\reports\closed_loop_rule-cbf.json
+[run ] closed_loop_cotrain-v2-s0-cbf: sim_training.eval.closed_loop --policy pole-flow --checkpoint D:\My Projects\ROB345_Final\FinalProject\sim_training\checkpoints\cotrain-v2-s0\model.pt --rules plain --cbf 0.10 --courses 100 --seed 5000 --workers 6 --name cotrain-v2-s0-cbf --out D:\My Projects\ROB345_Final\FinalProject\sim_training\reports\closed_loop_cotrain-v2-s0-cbf.json
+[run ] closed_loop_cotrain-v2-s1-cbf: sim_training.eval.closed_loop --policy pole-flow --checkpoint D:\My Projects\ROB345_Final\FinalProject\sim_training\checkpoints\cotrain-v2-s1\model.pt --rules plain --cbf 0.10 --courses 100 --seed 5000 --workers 6 --name cotrain-v2-s1-cbf --out D:\My Projects\ROB345_Final\FinalProject\sim_training\reports\closed_loop_cotrain-v2-s1-cbf.json
+[run ] closed_loop_cotrain-v2-s2-cbf: sim_training.eval.closed_loop --policy pole-flow --checkpoint D:\My Projects\ROB345_Final\FinalProject\sim_training\checkpoints\cotrain-v2-s2\model.pt --rules plain --cbf 0.10 --courses 100 --seed 5000 --workers 6 --name cotrain-v2-s2-cbf --out D:\My Projects\ROB345_Final\FinalProject\sim_training\reports\closed_loop_cotrain-v2-s2-cbf.json
+[run ] closed_loop_real-only-v2-s0-cbf: sim_training.eval.closed_loop --policy pole-flow --checkpoint D:\My Projects\ROB345_Final\FinalProject\sim_training\checkpoints\real-only-v2-s0\model.pt --rules plain --cbf 0.10 --courses 100 --seed 5000 --workers 6 --name real-only-v2-s0-cbf --out D:\My Projects\ROB345_Final\FinalProject\sim_training\reports\closed_loop_real-only-v2-s0-cbf.json
+[run ] closed_loop_real-only-v2-s1-cbf: sim_training.eval.closed_loop --policy pole-flow --checkpoint D:\My Projects\ROB345_Final\FinalProject\sim_training\checkpoints\real-only-v2-s1\model.pt --rules plain --cbf 0.10 --courses 100 --seed 5000 --workers 6 --name real-only-v2-s1-cbf --out D:\My Projects\ROB345_Final\FinalProject\sim_training\reports\closed_loop_real-only-v2-s1-cbf.json
+[run ] closed_loop_real-only-v2-s2-cbf: sim_training.eval.closed_loop --policy pole-flow --checkpoint D:\My Projects\ROB345_Final\FinalProject\sim_training\checkpoints\real-only-v2-s2\model.pt --rules plain --cbf 0.10 --courses 100 --seed 5000 --workers 6 --name real-only-v2-s2-cbf --out D:\My Projects\ROB345_Final\FinalProject\sim_training\reports\closed_loop_real-only-v2-s2-cbf.json
+[run ] closed_loop_sim-pretrain-v1-s0-cbf: sim_training.eval.closed_loop --policy pole-flow --checkpoint D:\My Projects\ROB345_Final\FinalProject\sim_training\checkpoints\sim-pretrain-v1-s0\model.pt --rules plain --cbf 0.10 --courses 100 --seed 5000 --workers 6 --name sim-pretrain-v1-s0-cbf --out D:\My Projects\ROB345_Final\FinalProject\sim_training\reports\closed_loop_sim-pretrain-v1-s0-cbf.json
+[run ] closed_loop_sim-pretrain-v2-s0-cbf: sim_training.eval.closed_loop --policy pole-flow --checkpoint D:\My Projects\ROB345_Final\FinalProject\sim_training\checkpoints\sim-pretrain-v2-s0\model.pt --rules plain --cbf 0.10 --courses 100 --seed 5000 --workers 6 --name sim-pretrain-v2-s0-cbf --out D:\My Projects\ROB345_Final\FinalProject\sim_training\reports\closed_loop_sim-pretrain-v2-s0-cbf.json
+[run ] closed_loop_sim-pretrain-v2-s1-cbf: sim_training.eval.closed_loop --policy pole-flow --checkpoint D:\My Projects\ROB345_Final\FinalProject\sim_training\checkpoints\sim-pretrain-v2-s1\model.pt --rules plain --cbf 0.10 --courses 100 --seed 5000 --workers 6 --name sim-pretrain-v2-s1-cbf --out D:\My Projects\ROB345_Final\FinalProject\sim_training\reports\closed_loop_sim-pretrain-v2-s1-cbf.json
+[run ] closed_loop_sim-pretrain-v2-s2-cbf: sim_training.eval.closed_loop --policy pole-flow --checkpoint D:\My Projects\ROB345_Final\FinalProject\sim_training\checkpoints\sim-pretrain-v2-s2\model.pt --rules plain --cbf 0.10 --courses 100 --seed 5000 --workers 6 --name sim-pretrain-v2-s2-cbf --out D:\My Projects\ROB345_Final\FinalProject\sim_training\reports\closed_loop_sim-pretrain-v2-s2-cbf.json
+[run ] closed_loop_sim-then-real-gentle-v2-s0-cbf: sim_training.eval.closed_loop --policy pole-flow --checkpoint D:\My Projects\ROB345_Final\FinalProject\sim_training\checkpoints\sim-then-real-gentle-v2-s0\model.pt --rules plain --cbf 0.10 --courses 100 --seed 5000 --workers 6 --name sim-then-real-gentle-v2-s0-cbf --out D:\My Projects\ROB345_Final\FinalProject\sim_training\reports\closed_loop_sim-then-real-gentle-v2-s0-cbf.json
+[run ] closed_loop_sim-then-real-gentle-v2-s1-cbf: sim_training.eval.closed_loop --policy pole-flow --checkpoint D:\My Projects\ROB345_Final\FinalProject\sim_training\checkpoints\sim-then-real-gentle-v2-s1\model.pt --rules plain --cbf 0.10 --courses 100 --seed 5000 --workers 6 --name sim-then-real-gentle-v2-s1-cbf --out D:\My Projects\ROB345_Final\FinalProject\sim_training\reports\closed_loop_sim-then-real-gentle-v2-s1-cbf.json
+[run ] closed_loop_sim-then-real-gentle-v2-s2-cbf: sim_training.eval.closed_loop --policy pole-flow --checkpoint D:\My Projects\ROB345_Final\FinalProject\sim_training\checkpoints\sim-then-real-gentle-v2-s2\model.pt --rules plain --cbf 0.10 --courses 100 --seed 5000 --workers 6 --name sim-then-real-gentle-v2-s2-cbf --out D:\My Projects\ROB345_Final\FinalProject\sim_training\reports\closed_loop_sim-then-real-gentle-v2-s2-cbf.json
+[run ] closed_loop_sim-then-real-v1-s0-cbf: sim_training.eval.closed_loop --policy pole-flow --checkpoint D:\My Projects\ROB345_Final\FinalProject\sim_training\checkpoints\sim-then-real-v1-s0\model.pt --rules plain --cbf 0.10 --courses 100 --seed 5000 --workers 6 --name sim-then-real-v1-s0-cbf --out D:\My Projects\ROB345_Final\FinalProject\sim_training\reports\closed_loop_sim-then-real-v1-s0-cbf.json
+[run ] closed_loop_sim-then-real-v2-s0-cbf: sim_training.eval.closed_loop --policy pole-flow --checkpoint D:\My Projects\ROB345_Final\FinalProject\sim_training\checkpoints\sim-then-real-v2-s0\model.pt --rules plain --cbf 0.10 --courses 100 --seed 5000 --workers 6 --name sim-then-real-v2-s0-cbf --out D:\My Projects\ROB345_Final\FinalProject\sim_training\reports\closed_loop_sim-then-real-v2-s0-cbf.json
+[run ] closed_loop_sim-then-real-v2-s1-cbf: sim_training.eval.closed_loop --policy pole-flow --checkpoint D:\My Projects\ROB345_Final\FinalProject\sim_training\checkpoints\sim-then-real-v2-s1\model.pt --rules plain --cbf 0.10 --courses 100 --seed 5000 --workers 6 --name sim-then-real-v2-s1-cbf --out D:\My Projects\ROB345_Final\FinalProject\sim_training\reports\closed_loop_sim-then-real-v2-s1-cbf.json
+[run ] closed_loop_sim-then-real-v2-s2-cbf: sim_training.eval.closed_loop --policy pole-flow --checkpoint D:\My Projects\ROB345_Final\FinalProject\sim_training\checkpoints\sim-then-real-v2-s2\model.pt --rules plain --cbf 0.10 --courses 100 --seed 5000 --workers 6 --name sim-then-real-v2-s2-cbf --out D:\My Projects\ROB345_Final\FinalProject\sim_training\reports\closed_loop_sim-then-real-v2-s2-cbf.json
+# Sim training results
+
+Real held-out test split (`train.py test`) and closed-loop sim with CBF 0.10 (100 courses, seed 5000); mean ± spread over seeds (n).
+
+| recipe | n | val_dir | test_dir | full_dodge | val_mae | sim_goal | sim_collision | sim_flips |
+|---|---|---|---|---|---|---|---|---|
+| cotrain-v2 | 3 | 0.754 ± 0.003 | 0.773 ± 0.005 | 0.234 ± 0.002 | 0.061 ± 0.001 | 0.363 ± 0.017 | 0.020 ± 0.008 | 0.575 ± 0.027 |
+| real-only-orig | 1 | 0.726 | 0.754 | 0.171 | 0.072 | – | – | – |
+| real-only-v1c | 1 | 0.724 | 0.752 | 0.171 | 0.072 | – | – | – |
+| real-only-v2 | 3 | 0.728 ± 0.003 | 0.762 ± 0.007 | 0.178 ± 0.003 | 0.072 ± 0.000 | 0.270 ± 0.022 | 0.020 ± 0.008 | 0.903 ± 0.027 |
+| sim-pretrain-v1 | 1 | 0.780 | 0.770 | 0.216 | 0.060 | 0.400 | 0.020 | 0.516 |
+| sim-pretrain-v2 | 3 | 0.769 ± 0.007 | 0.779 ± 0.007 | 0.178 ± 0.010 | 0.058 ± 0.001 | 0.413 ± 0.012 | 0.027 ± 0.005 | 0.566 ± 0.013 |
+| sim-then-real-gentle-v2 | 3 | 0.759 ± 0.007 | 0.762 ± 0.004 | 0.176 ± 0.019 | 0.065 ± 0.002 | 0.353 ± 0.017 | 0.023 ± 0.005 | 0.624 ± 0.035 |
+| sim-then-real-v1 | 1 | 0.732 | 0.737 | 0.227 | 0.069 | 0.280 | 0.040 | 0.720 |
+| sim-then-real-v2 | 3 | 0.741 ± 0.004 | 0.752 ± 0.008 | 0.211 ± 0.010 | 0.069 ± 0.000 | 0.277 ± 0.005 | 0.027 ± 0.009 | 0.698 ± 0.026 |
+
+Baseline `expert`: in goal 0.97, collision 0.00, flips/s 0.06
+
+Baseline `rule-cbf`: in goal 0.59, collision 0.02, flips/s 0.16

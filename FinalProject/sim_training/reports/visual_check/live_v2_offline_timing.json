@@ -1,0 +1,15 @@
+{
+  "model": "sim_training\\checkpoints\\sim-pretrain-v2-s1\\model.pt",
+  "device": "cuda",
+  "frames": 200,
+  "trials": {
+    "65": 100,
+    "98": 100
+  },
+  "cv2_threads": 1,
+  "cbf_clearance_m": 0.1,
+  "median_ms": 9.6,
+  "p95_ms": 15.41,
+  "max_ms": 29.5,
+  "scope": "Replay of recorded frames through learned policy and v2 CBF; camera capture and radio excluded"
+}

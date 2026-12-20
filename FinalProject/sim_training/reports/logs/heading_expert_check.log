@@ -1,0 +1,4 @@
+layouts feasible True gap ok True
+expert with heading drift, 40 courses: {'in_goal': 40} | per-flight yaw span median 3.3 p90 7.7 deg (real 4.6 / 23.2) | 450.6 s
+
+[exited with code 0]

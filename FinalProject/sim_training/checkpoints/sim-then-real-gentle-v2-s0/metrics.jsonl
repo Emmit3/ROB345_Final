@@ -1,0 +1,5 @@
+{"epoch": 1, "train_loss": 0.6491, "val_mae": 0.0632, "val_dir_when_pressed": 0.778}
+{"epoch": 2, "train_loss": 0.5519, "val_mae": 0.0657, "val_dir_when_pressed": 0.777}
+{"epoch": 3, "train_loss": 0.5127, "val_mae": 0.0669, "val_dir_when_pressed": 0.772}
+{"epoch": 4, "train_loss": 0.5044, "val_mae": 0.0674, "val_dir_when_pressed": 0.77}
+{"epoch": 5, "train_loss": 0.4856, "val_mae": 0.0676, "val_dir_when_pressed": 0.768}

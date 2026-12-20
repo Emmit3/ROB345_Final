@@ -1,0 +1,16 @@
+prepared trial_40: 8 poles
+prepared trial_45: 8 poles
+prepared trial_50: 6 poles
+prepared trial_55: 5 poles
+prepared trial_62: 7 poles
+prepared trial_66: 6 poles
+prepared trial_71: 8 poles
+prepared trial_77: 10 poles
+prepared trial_85: 6 poles
+prepared trial_93: 7 poles
+prepared trial_100: 6 poles
+prepared trial_103: 6 poles
+TARGET (real masker vs map) {"strip_agree": 0.914, "recall": 0.748, "precision": 0.836, "coverage_ratio": 0.94, "coverage_ratio_iqr": 0.644, "base_err": -0.011, "base_abs_err": 0.022}
+BEST {"strip_agree": 0.946, "recall": 0.752, "precision": 1.0, "coverage_ratio": 0.739, "coverage_ratio_iqr": 0.293, "base_err": 0.0, "base_abs_err": 0.0} {"edge_px": [0.0, 9.0], "glare_p": 0.3, "glare_frac": [0.0, 0.3], "miss_p": 0.08, "false_p": 0.08, "gap_p": 0.05}
+
+[exited with code 0]

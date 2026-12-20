@@ -1,0 +1,25 @@
+{
+  "video": "rule_failure_demos.mp4",
+  "duration_s": 43.62,
+  "playback_speed": 1.8,
+  "chapters": [
+    {
+      "seed": 5013,
+      "video_start_s": 0.0,
+      "outcome": "collision",
+      "simulated_duration_s": 24.518
+    },
+    {
+      "seed": 5021,
+      "video_start_s": 15.62,
+      "outcome": "collision",
+      "simulated_duration_s": 18.085
+    },
+    {
+      "seed": 5016,
+      "video_start_s": 27.71,
+      "outcome": "timeout",
+      "simulated_duration_s": 25.012
+    }
+  ]
+}

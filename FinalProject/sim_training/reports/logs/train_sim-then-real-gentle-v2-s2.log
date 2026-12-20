@@ -1,0 +1,8 @@
+[sim-then-real-gentle-v2-s2] 29282 frames, 5 epochs, lr 3e-05, init D:\My Projects\ROB345_Final\FinalProject\sim_training\checkpoints\sim-pretrain-v2-s2\model.pt
+{"epoch": 1, "train_loss": 0.5255, "val_mae": 0.0605, "val_dir_when_pressed": 0.762}
+{"epoch": 2, "train_loss": 0.4707, "val_mae": 0.0622, "val_dir_when_pressed": 0.76}
+{"epoch": 3, "train_loss": 0.4459, "val_mae": 0.0633, "val_dir_when_pressed": 0.761}
+{"epoch": 4, "train_loss": 0.4368, "val_mae": 0.0639, "val_dir_when_pressed": 0.759}
+{"epoch": 5, "train_loss": 0.4331, "val_mae": 0.0641, "val_dir_when_pressed": 0.757}
+saved D:\My Projects\ROB345_Final\FinalProject\sim_training\checkpoints\sim-then-real-gentle-v2-s2\model.pt
+TEST {"checkpoint": "D:\\My Projects\\ROB345_Final\\FinalProject\\sim_training\\checkpoints\\sim-then-real-gentle-v2-s2\\model.pt", "val_mae": 0.0641, "val_dir_when_pressed": 0.757, "test_dir_when_pressed": 0.759, "test_full_dodge": 0.174}

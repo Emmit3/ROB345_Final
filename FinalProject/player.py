@@ -18,6 +18,7 @@ from policy import FlowMatchingPolicy, SteadyPolicy, action_errors, replay_actio
 
 
 DEFAULT_NAVIGATION_SECONDS = 25
+DEFAULT_FLIGHT_LOGS = Path(__file__).resolve().parent / "runs" / "real" / "pole-flow"
 
 
 def replay(args, policy):
@@ -57,8 +58,9 @@ def replay(args, policy):
 
 
 @contextmanager
-def camera_commands(policy, camera_index, stream_url, keep_frames=False, *, clock=time.monotonic):
-    """Keep only the latest prediction. A blocked camera or model cannot block landing."""
+def camera_commands(policy, camera_index, stream_url, keep_frames=False, *, clock=time.monotonic, on_decision=None):
+    """Keep only the latest prediction. A blocked camera or model cannot block landing.
+    on_decision(captured, decided, frame, jpeg, command) runs after each command is published (live window)."""
     observations = Queue(maxsize=1)
     updates = Queue(maxsize=1)
     stopped = Event()
@@ -94,6 +96,7 @@ def camera_commands(policy, camera_index, stream_url, keep_frames=False, *, cloc
                 camera.release()
 
     def predict():
+        view_failed = False
         try:
             while not stopped.is_set():
                 try:
@@ -110,6 +113,13 @@ def camera_commands(policy, camera_index, stream_url, keep_frames=False, *, cloc
                         raise OSError("Could not encode the camera observation")
                     packet += (jpeg.tobytes(),)
                 publish(updates, packet)
+                if on_decision is not None:
+                    try:
+                        on_decision(captured, clock(), frame, packet[2] if keep_frames else None, packet[1])
+                    except Exception as exc:       # the live window must never stop the flight
+                        if not view_failed:
+                            print(f"Live view stopped updating: {exc}")
+                            view_failed = True
         except Exception as exc:
             publish(updates, (clock(), exc))
 
@@ -228,24 +238,47 @@ def next_run_dir(parent):
 
 
 def live(args, policy):
+    from live_view import LiveView
     recording = nullcontext(None)
     if getattr(args, "eval_out", None):
         from flight_log import FlightLog
         directory = next_run_dir(args.eval_out)
         print(f"Recording this flight to {directory}")
-        recording = FlightLog(directory, args.checkpoint, args.land_after_m, policy.stats["crop_top"])
+        recording = FlightLog(directory, args.model, args.land_after_m, policy.stats["crop_top"])
     try:
-        with recording as evaluation:
-            fly(args, policy, evaluation)
+        with recording as evaluation, LiveView(view_config(args, policy)) as view:
+            fly(args, policy, evaluation, view)
     finally:
         trace = getattr(policy, "trace", None)
         if trace and getattr(args, "eval_out", None):
             (directory / "policy_trace.jsonl").write_text("".join(json.dumps(r, default=float) + "\n" for r in trace))
             (directory / "policy_config.json").write_text(json.dumps(
-                {k: getattr(args, k, None) for k in ("rule_only", "commit", "guard", "cbf", "clearance", "tracker", "color")}))
+                {k: getattr(args, k, None) for k in ("model", "rules", "cbf", "tracker", "color", "group")}))
 
 
-def fly(args, policy, evaluation):
+def view_config(args, policy):
+    """What the live window needs to know about this flight."""
+    model = "rule" if args.model == "rule" else Path(args.model).parent.name
+    rules = "" if args.model == "rule" else f"  rules {args.rules}"
+    cbf = f"  CBF {args.cbf:.2f} m" if args.cbf is not None else "  no CBF"
+    safe = getattr(policy, "policy", None)
+    return dict(title=f"{model}{rules}{cbf}  drone {args.group}", color=args.color,
+                crop_top=policy.stats["crop_top"], land_after_m=args.land_after_m,
+                keep_out_m=safe.cbf.D if hasattr(safe, "cbf") else None)
+
+
+def decision_view(view, policy):
+    """camera_commands hook: hand each decision to the live window."""
+    def show(captured, decided, frame, jpeg, command):
+        if jpeg is None:                   # not recording: encode here (after the command went out)
+            ok, encoded = cv2.imencode(".jpg", frame, [cv2.IMWRITE_JPEG_QUALITY, 80])
+            jpeg = encoded.tobytes() if ok else None
+        view.show(dict(jpeg=jpeg, command=command, latency_s=decided - captured,
+                       record=getattr(policy, "latest", None)))
+    return show
+
+
+def fly(args, policy, evaluation, view=None):
     import cflib.crtp
     from cflib.crazyflie import Crazyflie
     from cflib.crazyflie.syncCrazyflie import SyncCrazyflie
@@ -254,7 +287,8 @@ def fly(args, policy, evaluation):
 
     # Use the same high-resolution host clock as the radio callbacks and FlightLog, including on Windows.
     with camera_commands(policy, args.camera, args.stream_url, keep_frames=evaluation is not None,
-                         clock=time.perf_counter) as (updates, stop_predictions):
+                         clock=time.perf_counter, on_decision=decision_view(view, policy) if view else None) \
+            as (updates, stop_predictions):
         try:
             read_command(updates, 15)  # Open the camera and warm up inference on the ground.
         except Empty:
@@ -309,7 +343,8 @@ def main(argv=None):
     simulation = modes.add_parser("sim", help="Fly a rendered obstacle course in headless MuJoCo")
     flight = modes.add_parser("live", help="Run the camera and Crazyflie control loop")
     for mode in (offline, simulation, flight):
-        mode.add_argument("--checkpoint", type=Path, required=True)
+        if mode is not flight:             # live takes --model (pole-flow checkpoint or rule)
+            mode.add_argument("--checkpoint", type=Path, required=True)
         mode.add_argument("--device", help="PyTorch device, e.g. cpu or cuda")
         landing_options = mode.add_mutually_exclusive_group() if mode is offline else mode
         landing_options.add_argument("--land-after-m", type=float, metavar="METERS",
@@ -327,8 +362,9 @@ def main(argv=None):
     offline.add_argument("--seed", type=int, help="Sampler seed (default: saved training seed)")
     offline.add_argument("--video", action="store_true", help="Show camera, measured path and steering vectors in MP4s")
     offline.add_argument("--eval-out", type=Path, help="New directory for replay decision logs and trajectory review")
-    flight.add_argument("--eval-out", type=Path,
-                        help="Parent directory for flight logs; each flight is saved to the next free run_NN inside it")
+    flight.add_argument("--eval-out", type=Path, default=DEFAULT_FLIGHT_LOGS,
+                        help="Parent directory for flight logs; each flight is saved to the next free run_NN "
+                             "inside it (default runs/real/pole-flow)")
     from simulation import APPEARANCES, LAYOUTS
     simulation.add_argument("--layout", nargs="+", choices=LAYOUTS, default=list(LAYOUTS))
     simulation.add_argument("--appearance", choices=APPEARANCES, default="nominal",
@@ -337,20 +373,19 @@ def main(argv=None):
                             help="calibrated: fisheye, prop guards, colours, delay and noise fitted to the real flights")
     simulation.add_argument("--calibration", type=Path, default=Path(__file__).resolve().parent / "sim_calibration",
                             help="Folder written by `python sim_calibration.py fit`")
-    for mode in (simulation, flight):
-        mode.add_argument("--noise", choices=("fixed", "fresh"), default="fresh",
-                          help="fixed: one sampler noise draw per flight, so the same view gives the same command")
-        mode.add_argument("--smoothing", type=float,
-                          help="Share of the previous command kept each frame (0 disables; 0.7 is about 0.14 s). "
-                               "Default 0.7 for one-command models, 0 for plan models")
-        mode.add_argument("--execute-steps", type=int,
-                          help="Plan models: commands used from each plan before re-planning (default 4)")
-        mode.add_argument("--samples", type=int, default=1,
-                          help="Plans sampled per model call; >1 flies the most decisive plan on the side most "
-                               "samples choose and keeps that side while samples back it (default 1)")
-        mode.add_argument("--skip-steps", type=int, default=1,
-                          help="Plan models: leading plan steps dropped to cover camera-to-command delay "
-                               "(default 1, i.e. 50 ms at 20 Hz)")
+    simulation.add_argument("--noise", choices=("fixed", "fresh"), default="fresh",
+                            help="fixed: one sampler noise draw per flight, so the same view gives the same command")
+    simulation.add_argument("--smoothing", type=float,
+                            help="Share of the previous command kept each frame (0 disables; 0.7 is about 0.14 s). "
+                                 "Default 0.7 for one-command models, 0 for plan models")
+    simulation.add_argument("--execute-steps", type=int,
+                            help="Plan models: commands used from each plan before re-planning (default 4)")
+    simulation.add_argument("--samples", type=int, default=1,
+                            help="Plans sampled per model call; >1 flies the most decisive plan on the side most "
+                                 "samples choose and keeps that side while samples back it (default 1)")
+    simulation.add_argument("--skip-steps", type=int, default=1,
+                            help="Plan models: leading plan steps dropped to cover camera-to-command delay "
+                                 "(default 1, i.e. 50 ms at 20 Hz)")
     simulation.add_argument("--episodes", type=int, default=3, help="Policy noise seeds per layout")
     simulation.add_argument("--seed", type=int, default=0)
     simulation.add_argument("--seconds", type=float, default=DEFAULT_NAVIGATION_SECONDS,
@@ -358,17 +393,9 @@ def main(argv=None):
     simulation.add_argument("--video", action="store_true", help="Record the first seed of each layout")
     simulation.add_argument("--video-dir", type=Path, help="Output directory for simulation videos")
     simulation.add_argument("--results", type=Path, help="Save per-episode JSON results")
-    flight.add_argument("--pole-flow", action="store_true",
-                        help="--checkpoint is a pole_flow.py model: rule picks the side, flow model flies it")
-    flight.add_argument("--color", default="red", help="Pole colour for --pole-flow masks (default red)")
-    flight.add_argument("--guard", action="store_true", help="--pole-flow: rule overrides timid dodges")
-    flight.add_argument("--commit", action="store_true",
-                        help="--pole-flow: never slide against the rule's side; hold the side between close poles")
-    flight.add_argument("--rule-only", action="store_true", help="--pole-flow: fly the rule policy alone")
-    flight.add_argument("--cbf", action="store_true", help="--pole-flow: CBF safety filter with pole memory")
-    flight.add_argument("--clearance", type=float, default=0.10, help="--cbf guard-to-pole clearance in metres")
-    flight.add_argument("--tracker", choices=("kf", "simple"), default="kf",
-                        help="--cbf pole memory: kf (bearing-precise tracks + inertia) or simple (first version)")
+    from pole_flow import add_policy_flags
+    add_policy_flags(flight)
+    flight.add_argument("--color", default="red", help="Pole colour for the masks (default red)")
     source = flight.add_mutually_exclusive_group()
     source.add_argument("--camera", type=int, default=0)
     source.add_argument("--stream-url", help="Raw 640x480 multipart MJPEG receiver URL")
@@ -388,21 +415,12 @@ def main(argv=None):
         parser.error("batch size must be positive")
     if args.mode == "sim" and (args.episodes < 1 or not math.isfinite(args.seconds) or args.seconds <= 0):
         parser.error("simulation episodes and duration must be positive")
-    if getattr(args, "pole_flow", False):
-        if args.land_after_m is None:
-            parser.error("--pole-flow needs the position log, so it cannot run without --land-after-m")
-        from pole_flow import LivePoleFlow, PoleFlowPolicy
+    if args.mode == "live":
+        from pole_flow import LivePoleFlow, build_pole_policy, pole_policy_problem
         from pole_features import DEMO_RATE_HZ
-        if args.rule_only:
-            from rule_policy import RulePolicy
-            inner = RulePolicy(color=args.color)
-            inner.stats = {"crop_top": 110}
-        else:
-            inner = PoleFlowPolicy(args.checkpoint, color=args.color, guard=args.guard, device=args.device,
-                                   samples=args.samples, commit=args.commit)
-        if args.cbf:
-            from safety_filter import SafePolicy
-            inner = SafePolicy(inner, color=args.color, clearance=args.clearance, tracker=args.tracker)
+        if problem := pole_policy_problem(args.model, args.rules, args.cbf):
+            parser.error(problem)
+        inner, _ = build_pole_policy(args.model, args.rules, args.cbf, args.color, args.tracker, device=args.device)
         policy = LivePoleFlow(inner, rate=DEMO_RATE_HZ)   # policy steps at the rate it was trained on
         try:
             live(args, policy)
@@ -411,7 +429,7 @@ def main(argv=None):
         exit_when_done()
         return
     policy = FlowMatchingPolicy.from_checkpoint(args.checkpoint, args.device)
-    if args.mode in ("sim", "live"):
+    if args.mode == "sim":
         planned = policy.model.horizon > 1
         if args.execute_steps is None and planned:
             args.execute_steps = 4
@@ -428,15 +446,9 @@ def main(argv=None):
             parser.error(str(error))
     if args.mode == "replay":
         replay(args, policy)
-    elif args.mode == "sim":
+    else:
         from simulation import run_simulation
         run_simulation(args, policy)
-    else:
-        try:
-            live(args, policy)
-        except KeyboardInterrupt:
-            print("Flight interrupted by the operator.")
-        exit_when_done()
 
 
 def exit_when_done(grace_s=2.0):
